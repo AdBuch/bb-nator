@@ -40,7 +40,7 @@
 Trigger: scheduled GitHub Actions workflow, manual dispatch, or a local `vibe --prompt` run. Exactly one item per run.
 
 1. Check out the release branch named in the item (`release`). Read `docs/process/PIPELINE.md`, `AGENTS.md`, `docs/architecture/TECHNOLOGY.md`, then the spec.
-2. **Pick:** the first item in `items` order with `status: ready` whose `depends` are all `done`. If there is an open PR with label `agent-build` for an item, finish that one first (see Review loop). If no item qualifies, stop and report "nothing ready".
+2. **Pick:** the first item in `items` order with `status: ready` whose `depends` are all `done` and that has no `owner: human` (those are steps for people, such as the cluster bootstrap). If there is an open PR with label `agent-build` for an item, finish that one first (see Review loop). If no item qualifies, stop and report "nothing ready".
 3. Set the item to `building` in the first commit of a branch `feat/<release-version>-<id>` (example `feat/0.2-p1-login-ui`).
 4. Implement **only** what the spec lists under Scope. Anything under Non-goals stays out, even if it looks useful.
 5. One or more commits per acceptance criterion. The commit subject starts with the criterion: `AC3: reject login when account is DISABLED`.
@@ -72,6 +72,7 @@ A feature PR into `release/*` merges automatically (merge commit, no squash) whe
 Otherwise the PR waits for the product owner.
 
 ## Spec run (Claude)
+- After every change to `docs/roadmap.json` run `python3 scripts/render_roadmap.py` so `docs/ROADMAP.md` matches.
 - Keep **at least two** items `ready` ahead of the builder.
 - A spec is `ready` only when every open question for it is answered in `questions` or explicitly deferred as a non-goal.
 - After each merge: read the PR's implementation notes, update the feature doc status, correct the next specs if the code differs from what they assumed.

@@ -17,7 +17,7 @@ Make the pipeline in [PIPELINE.md](../process/PIPELINE.md) run without a person 
 
 ## Scope
 1. `scripts/agent/` (Python 3 standard library only, package with `__init__.py`):
-   - `roadmap.py`: load and validate `docs/roadmap.json` (unique ids, known `depends`, allowed statuses), `next_item()` (first `ready` item whose `depends` are all `done`), `set_status(id, status)` writing the file back with stable formatting (`indent=1`, `ensure_ascii=False`, trailing newline).
+   - `roadmap.py`: load and validate `docs/roadmap.json` (unique ids, known `depends`, allowed statuses), `next_item()` (first `ready` item whose `depends` are all `done`, skipping items with `owner: human`), `set_status(id, status)` writing the file back with stable formatting (`indent=1`, `ensure_ascii=False`, trailing newline).
    - `gate.py`: decide whether a PR may merge. Input: PR JSON, check runs, reviews, review threads, changed files (all as fetched from the GitHub API). Output: `(mergeable: bool, reasons: list[str])`. Pure function, no network.
    - `human_gate.txt`: one glob per line, the list from ADR-0003.
    - `github.py`: thin REST/GraphQL client on `urllib` with the token from the environment; never prints the token.

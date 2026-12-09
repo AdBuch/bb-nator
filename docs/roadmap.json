@@ -1,6 +1,6 @@
 {
  "schema": "bbnator.roadmap/1",
- "note": "Order = build order. Builder takes the first item with status ready whose depends are done. Status flow: needs-spec -> ready -> building -> review -> done; blocked with reason. See docs/process/PIPELINE.md.",
+ "note": "Order = build order. Builder takes the first item with status ready whose depends are done. Status flow: needs-spec -> ready -> building -> review -> done; blocked with reason. See docs/process/PIPELINE.md. Items with owner human are steps for people; the builder skips them.",
  "updated": "2026-12-09",
  "items": [
   {
@@ -32,6 +32,21 @@
    "summary": "CI builds backend and frontend images on release/* and main, tags by commit and release, pushes to ghcr.io, scans for critical CVEs."
   },
   {
+   "id": "p0-external-db",
+   "title": "Run against the company PostgreSQL server",
+   "phase": "P0 delivery",
+   "release": "v0.2",
+   "lane": "platform",
+   "status": "ready",
+   "feature": [
+    "F28"
+   ],
+   "depends": [],
+   "branch": "release/0.2-learning-path",
+   "spec": "docs/specs/p0-external-db.md",
+   "summary": "TLS to the database, start-up checks for roles and version, runbook for the DB team (roles, database, backups)."
+  },
+  {
    "id": "p0-k8s-base",
    "title": "Kubernetes base manifests (Kustomize)",
    "phase": "P0 delivery",
@@ -42,11 +57,12 @@
     "F28"
    ],
    "depends": [
-    "p0-images"
+    "p0-images",
+    "p0-external-db"
    ],
    "branch": "release/0.2-learning-path",
    "spec": "docs/specs/p0-k8s-base.md",
-   "summary": "Environment-neutral base in deploy/k8s/base: deployments, services, probes, non-root security context, network policy, config and secret contract; example overlay without real hosts."
+   "summary": "Environment-neutral base in deploy/k8s/base: deployments, services, probes, non-root security context, network policy, company CA mount, config and secret contract; example overlay without real hosts."
   },
   {
    "id": "p0-gitops",
@@ -54,35 +70,53 @@
    "phase": "P0 delivery",
    "release": "v0.2",
    "lane": "platform",
-   "status": "blocked",
+   "status": "ready",
    "feature": [
     "F28"
    ],
    "depends": [
-    "p0-k8s-base"
+    "p0-k8s-base",
+    "p0-external-db"
    ],
    "branch": "release/0.2-learning-path",
    "spec": "docs/specs/p0-gitops.md",
-   "summary": "Private deploy repo with real overlays, Flux image automation for pilot, pinned tag for prod, SOPS secrets.",
-   "blocked": "Answers needed: q-cluster, q-db, q-ingress, q-secrets"
+   "summary": "Flux templates (image automation for pilot, pinned prod, cert-manager ingress, Vault via External Secrets or plain Secret) and the deployment runbook; copied into the private deploy repo."
   },
   {
    "id": "p0-backup",
-   "title": "Database backup and restore",
+   "title": "Database backup and restore confirmed by the DB team",
    "phase": "P0 delivery",
    "release": "v0.2",
    "lane": "platform",
-   "status": "blocked",
+   "status": "ready",
+   "feature": [
+    "F28"
+   ],
+   "depends": [
+    "p0-external-db"
+   ],
+   "branch": "release/0.2-learning-path",
+   "spec": "docs/process/DATABASE_SETUP.md",
+   "summary": "DB team creates roles and database per the runbook, runs daily backups with point-in-time recovery, and tests one restore before real data.",
+   "owner": "human"
+  },
+  {
+   "id": "p0-cluster-bootstrap",
+   "title": "Bootstrap Flux and the private deploy repo",
+   "phase": "P0 delivery",
+   "release": "v0.2",
+   "lane": "platform",
+   "status": "ready",
+   "owner": "human",
    "feature": [
     "F28"
    ],
    "depends": [
     "p0-gitops"
    ],
-   "branch": "release/0.2-learning-path",
-   "spec": null,
-   "summary": "Scheduled pg_dump with retention, backup before each prod rollout, documented and tested restore.",
-   "blocked": "Answer needed: q-db"
+   "branch": "—",
+   "spec": "docs/process/DEPLOYMENT.md",
+   "summary": "Operator creates AdBuch/bb-nator-deploy, runs flux bootstrap, fills placeholders, sets up secrets; pilot namespace comes up."
   },
   {
    "id": "p1-account-status",
@@ -773,8 +807,10 @@
     "Other"
    ],
    "hint": "Needed for the Flux bootstrap and the overlay.",
-   "status": "open",
-   "asked": "2026-12-09"
+   "status": "closed",
+   "asked": "2026-12-09",
+   "answer": "Plain Kubernetes. Flux is assumed to be allowed; confirm at bootstrap.",
+   "answered": "2026-12-09"
   },
   {
    "id": "q-db",
@@ -789,8 +825,10 @@
     "Plain StatefulSet in the cluster"
    ],
    "hint": "CloudNativePG brings backups and failover; an existing server moves backups to its operators.",
-   "status": "open",
-   "asked": "2026-12-09"
+   "status": "closed",
+   "asked": "2026-12-09",
+   "answer": "Existing company PostgreSQL server.",
+   "answered": "2026-12-09"
   },
   {
    "id": "q-ingress",
@@ -804,8 +842,10 @@
     "Other (describe)"
    ],
    "hint": "Session cookies are Secure only under HTTPS; the pilot needs HTTPS.",
-   "status": "open",
-   "asked": "2026-12-09"
+   "status": "closed",
+   "asked": "2026-12-09",
+   "answer": "cert-manager in the cluster.",
+   "answered": "2026-12-09"
   },
   {
    "id": "q-secrets",
@@ -819,8 +859,10 @@
     "External Secrets with Vault or similar"
    ],
    "hint": "Default proposal: SOPS + age.",
-   "status": "open",
-   "asked": "2026-12-09"
+   "status": "closed",
+   "asked": "2026-12-09",
+   "answer": "Kubernetes Secrets or the company Vault (via External Secrets Operator).",
+   "answered": "2026-12-09"
   },
   {
    "id": "q-ldap",
@@ -878,6 +920,35 @@
     "BB_LEAD and ADMIN"
    ],
    "hint": "Default from the 2026-11-23 decision: BB_LEAD for training roles, ADMIN technical.",
+   "status": "open",
+   "asked": "2026-12-09"
+  },
+  {
+   "id": "q-eso",
+   "items": [
+    "p0-gitops",
+    "p0-cluster-bootstrap"
+   ],
+   "text": "Is the External Secrets Operator installed in the cluster and connected to Vault (which SecretStore name)?",
+   "options": [
+    "Yes (name the SecretStore)",
+    "No, but it may be installed",
+    "No: create plain Kubernetes Secrets by hand"
+   ],
+   "hint": "Does not block building; decides which secret option the operator uses at bootstrap.",
+   "status": "open",
+   "asked": "2026-12-09"
+  },
+  {
+   "id": "q-ingress-values",
+   "items": [
+    "p0-cluster-bootstrap"
+   ],
+   "text": "Which ingress class and which cert-manager ClusterIssuer should BB-NATOR use, and under which hostname?",
+   "options": [
+    "(free text, filled in the private repo only)"
+   ],
+   "hint": "Values go only into the private deploy repo, never into this public one.",
    "status": "open",
    "asked": "2026-12-09"
   }

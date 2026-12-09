@@ -37,7 +37,7 @@ Prove automatically, on every PR, that the whole pilot flow works in a real brow
 - Privacy review of the pilot scope done by the company (PRIVACY.md, protection class B only).
 - HTTPS and `SESSION_COOKIE_SECURE=true` in the pilot environment.
 - LDAPS with a certificate the backend trusts.
-- Backup runs and one restore was tested (p0-backup).
+- The DB team confirmed daily backups with point-in-time recovery and one tested restore of the `bbnator` database (p0-backup, `DATABASE_SETUP.md`).
 - Bootstrap admin and first BB_LEAD named.
 - Apprentices and mentors informed what is stored and who can see it.
 - `demo` profile not active.

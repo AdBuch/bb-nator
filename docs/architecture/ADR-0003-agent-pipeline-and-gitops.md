@@ -50,10 +50,12 @@ Reasons for Flux:
 | `prod` | a pinned version tag built from `main` | real | product owner merges the release PR and the tag bump |
 
 ### 5. Where cluster configuration lives
-The public `bb-nator` repository contains only environment-neutral Kustomize bases (`deploy/k8s/base`) and example overlays without real hostnames. Real overlays, hostnames, Flux objects and encrypted secrets live in a **private** repository (proposed name `AdBuch/bb-nator-deploy`). Secrets are encrypted with SOPS (age) and decrypted by Flux in the cluster.
+The public `bb-nator` repository contains only environment-neutral Kustomize bases (`deploy/k8s/base`), example overlays and Flux templates without real hostnames. Real overlays, hostnames and Flux objects live in a **private** repository (proposed name `AdBuch/bb-nator-deploy`). Secrets are **never in Git, not even encrypted**: they come from the company Vault through External Secrets Operator, or are created once by hand as Kubernetes Secret (decision 2026-12-09).
 
-### 6. Database migrations
-Flyway runs at backend start. Because a rollback only swaps the image, every migration must be **expand/contract**: a new version may add columns and tables, but may remove or rename only in a later release, after no deployed version needs them. A `pg_dump` backup runs before every `prod` rollout.
+### 6. Database and migrations
+PostgreSQL runs on a company server operated by the DB team (decision 2026-12-09), not in the cluster. The DB team creates the roles once (`docs/process/DATABASE_SETUP.md`), runs backups with point-in-time recovery and confirms a fresh backup before every `prod` promotion. Connections use TLS with certificate verification.
+
+Flyway runs at backend start. Because a rollback only swaps the image, every migration must be **expand/contract**: a new version may add columns and tables, but may remove or rename only in a later release, after no deployed version needs them.
 
 ## Consequences
 - The bottleneck moves from coding to specification. Claude keeps at least two `ready` specs ahead of Mistral.
@@ -61,5 +63,11 @@ Flyway runs at backend start. Because a rollback only swaps the image, every mig
 - Mistral needs a Mistral API key and a GitHub App or fine-grained token in GitHub Actions secrets. PRs opened with the default `GITHUB_TOKEN` do not trigger CI, so a separate identity is required.
 - Codex automatic reviews must be enabled for the repository.
 
+## Decisions recorded 2026-12-09 (product owner)
+- Cluster: plain Kubernetes.
+- Database: company PostgreSQL server.
+- TLS: cert-manager in the cluster.
+- Secrets: Kubernetes Secrets or the company Vault.
+
 ## Open questions
-Tracked as `questions` in `docs/roadmap.json` (cluster type, database, ingress/TLS, secrets, LDAP reachability, where Mistral runs).
+Tracked as `questions` in `docs/roadmap.json` (LDAP reachability, where Mistral runs, External Secrets Operator).

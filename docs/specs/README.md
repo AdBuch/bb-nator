@@ -52,8 +52,9 @@ Filled in by the builder.
 | --- | --- |
 | [p0-agent-workflows](p0-agent-workflows.md) | Builder and merge workflows |
 | [p0-images](p0-images.md) | Container images to GHCR |
+| [p0-external-db](p0-external-db.md) | Company PostgreSQL server |
 | [p0-k8s-base](p0-k8s-base.md) | Kubernetes base manifests |
-| [p0-gitops](p0-gitops.md) | Flux GitOps (draft, blocked) |
+| [p0-gitops](p0-gitops.md) | Flux templates and deployment runbook |
 | [p1-account-status](p1-account-status.md) | Account status PENDING / ACTIVE / DISABLED |
 | [p1-login-ui](p1-login-ui.md) | Login, app shell, role start page |
 | [p1-audit-log](p1-audit-log.md) | Audit trail and protection classes |
