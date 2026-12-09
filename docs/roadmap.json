@@ -1,0 +1,885 @@
+{
+ "schema": "bbnator.roadmap/1",
+ "note": "Order = build order. Builder takes the first item with status ready whose depends are done. Status flow: needs-spec -> ready -> building -> review -> done; blocked with reason. See docs/process/PIPELINE.md.",
+ "updated": "2026-12-09",
+ "items": [
+  {
+   "id": "p0-agent-workflows",
+   "title": "Builder and merge workflows for the agent pipeline",
+   "phase": "P0 delivery",
+   "release": "v0.2",
+   "lane": "platform",
+   "status": "ready",
+   "feature": [],
+   "depends": [],
+   "branch": "release/0.2-learning-path",
+   "spec": "docs/specs/p0-agent-workflows.md",
+   "summary": "GitHub Actions: Mistral builder run (schedule + manual), review-fix run on Codex review, merge gate per docs/process/PIPELINE.md."
+  },
+  {
+   "id": "p0-images",
+   "title": "Build and publish container images to GHCR",
+   "phase": "P0 delivery",
+   "release": "v0.2",
+   "lane": "platform",
+   "status": "ready",
+   "feature": [
+    "F28"
+   ],
+   "depends": [],
+   "branch": "release/0.2-learning-path",
+   "spec": "docs/specs/p0-images.md",
+   "summary": "CI builds backend and frontend images on release/* and main, tags by commit and release, pushes to ghcr.io, scans for critical CVEs."
+  },
+  {
+   "id": "p0-k8s-base",
+   "title": "Kubernetes base manifests (Kustomize)",
+   "phase": "P0 delivery",
+   "release": "v0.2",
+   "lane": "platform",
+   "status": "ready",
+   "feature": [
+    "F28"
+   ],
+   "depends": [
+    "p0-images"
+   ],
+   "branch": "release/0.2-learning-path",
+   "spec": "docs/specs/p0-k8s-base.md",
+   "summary": "Environment-neutral base in deploy/k8s/base: deployments, services, probes, non-root security context, network policy, config and secret contract; example overlay without real hosts."
+  },
+  {
+   "id": "p0-gitops",
+   "title": "Flux GitOps for pilot and prod",
+   "phase": "P0 delivery",
+   "release": "v0.2",
+   "lane": "platform",
+   "status": "blocked",
+   "feature": [
+    "F28"
+   ],
+   "depends": [
+    "p0-k8s-base"
+   ],
+   "branch": "release/0.2-learning-path",
+   "spec": "docs/specs/p0-gitops.md",
+   "summary": "Private deploy repo with real overlays, Flux image automation for pilot, pinned tag for prod, SOPS secrets.",
+   "blocked": "Answers needed: q-cluster, q-db, q-ingress, q-secrets"
+  },
+  {
+   "id": "p0-backup",
+   "title": "Database backup and restore",
+   "phase": "P0 delivery",
+   "release": "v0.2",
+   "lane": "platform",
+   "status": "blocked",
+   "feature": [
+    "F28"
+   ],
+   "depends": [
+    "p0-gitops"
+   ],
+   "branch": "release/0.2-learning-path",
+   "spec": null,
+   "summary": "Scheduled pg_dump with retention, backup before each prod rollout, documented and tested restore.",
+   "blocked": "Answer needed: q-db"
+  },
+  {
+   "id": "p1-account-status",
+   "title": "Account status PENDING / ACTIVE / DISABLED",
+   "phase": "P1 pilot",
+   "release": "v0.2",
+   "lane": "feature",
+   "status": "ready",
+   "feature": [
+    "F01"
+   ],
+   "depends": [],
+   "branch": "release/0.2-learning-path",
+   "spec": "docs/specs/p1-account-status.md",
+   "summary": "First valid LDAP login creates a role-less PENDING account; DISABLED blocks; LDAP status re-checked every 15 minutes; /me returns status."
+  },
+  {
+   "id": "p1-login-ui",
+   "title": "Login, app shell and role-based start page",
+   "phase": "P1 pilot",
+   "release": "v0.2",
+   "lane": "feature",
+   "status": "ready",
+   "feature": [
+    "F01"
+   ],
+   "depends": [
+    "p1-account-status"
+   ],
+   "branch": "release/0.2-learning-path",
+   "spec": "docs/specs/p1-login-ui.md",
+   "summary": "Angular login form against the existing session API, route guards, pending page, logout, navigation per role."
+  },
+  {
+   "id": "p1-audit-log",
+   "title": "Audit trail and protection-class annotation",
+   "phase": "P1 pilot",
+   "release": "v0.2",
+   "lane": "feature",
+   "status": "ready",
+   "feature": [
+    "F03"
+   ],
+   "depends": [
+    "p1-account-status"
+   ],
+   "branch": "release/0.2-learning-path",
+   "spec": "docs/specs/p1-audit-log.md",
+   "summary": "Append-only, hash-chained audit table; @ProtectionClass on entities with an architecture test; audit API for admins."
+  },
+  {
+   "id": "p1-user-admin",
+   "title": "User administration and mentor assignment",
+   "phase": "P1 pilot",
+   "release": "v0.2",
+   "lane": "feature",
+   "status": "ready",
+   "feature": [
+    "F01"
+   ],
+   "depends": [
+    "p1-account-status",
+    "p1-audit-log",
+    "p1-login-ui"
+   ],
+   "branch": "release/0.2-learning-path",
+   "spec": "docs/specs/p1-user-admin.md",
+   "summary": "BB_LEAD activates and disables accounts, assigns roles and mentors; every change audited with reason."
+  },
+  {
+   "id": "p1-goals",
+   "title": "Local learning goals (company and mentor)",
+   "phase": "P1 pilot",
+   "release": "v0.2",
+   "lane": "feature",
+   "status": "ready",
+   "feature": [
+    "F07"
+   ],
+   "depends": [
+    "p1-user-admin"
+   ],
+   "branch": "release/0.2-learning-path",
+   "spec": "docs/specs/p1-goals.md",
+   "summary": "Tenant-scoped goals with source COMPANY or MENTOR, versioned; no official BiVo codes until F06."
+  },
+  {
+   "id": "p1-tasks",
+   "title": "Learning tasks: create, assign, track",
+   "phase": "P1 pilot",
+   "release": "v0.2",
+   "lane": "feature",
+   "status": "ready",
+   "feature": [
+    "F10"
+   ],
+   "depends": [
+    "p1-goals"
+   ],
+   "branch": "release/0.2-learning-path",
+   "spec": "docs/specs/p1-tasks.md",
+   "summary": "Mentor drafts a task linked to goals and assigns it to one or more own apprentices; one instance per apprentice; status workflow."
+  },
+  {
+   "id": "p1-evidence",
+   "title": "Evidence submission and mentor decision",
+   "phase": "P1 pilot",
+   "release": "v0.2",
+   "lane": "feature",
+   "status": "ready",
+   "feature": [
+    "F11"
+   ],
+   "depends": [
+    "p1-tasks"
+   ],
+   "branch": "release/0.2-learning-path",
+   "spec": "docs/specs/p1-evidence.md",
+   "summary": "Apprentice submits text and links; mentor verifies or requests rework with a mandatory reason; history kept; no competency levels yet."
+  },
+  {
+   "id": "p1-home-views",
+   "title": "Mentor cockpit and apprentice start page",
+   "phase": "P1 pilot",
+   "release": "v0.2",
+   "lane": "feature",
+   "status": "ready",
+   "feature": [
+    "F09",
+    "F13"
+   ],
+   "depends": [
+    "p1-evidence"
+   ],
+   "branch": "release/0.2-learning-path",
+   "spec": "docs/specs/p1-home-views.md",
+   "summary": "Mentor: own apprentices, submissions to review, overdue tasks. Apprentice: own tasks, next step, decisions received."
+  },
+  {
+   "id": "p1-pilot-gate",
+   "title": "Pilot end-to-end and negative tests",
+   "phase": "P1 pilot",
+   "release": "v0.2",
+   "lane": "feature",
+   "status": "ready",
+   "feature": [
+    "F02"
+   ],
+   "depends": [
+    "p1-home-views"
+   ],
+   "branch": "release/0.2-learning-path",
+   "spec": "docs/specs/p1-pilot-gate.md",
+   "summary": "Browser end-to-end of the full pilot flow against compose with a test LDAP; cross-mentor, cross-tenant, CSRF and disabled-account tests in CI."
+  },
+  {
+   "id": "f01-ldap-import",
+   "title": "LDAP search and selective import for admins",
+   "phase": "P2 v0.2 complete",
+   "release": "v0.2",
+   "lane": "feature",
+   "status": "needs-spec",
+   "feature": [
+    "F01"
+   ],
+   "depends": [
+    "p1-user-admin"
+   ],
+   "branch": "release/0.2-learning-path",
+   "spec": null,
+   "summary": ""
+  },
+  {
+   "id": "f06-bivo-import",
+   "title": "Versioned official BiVo 2021 catalogue import",
+   "phase": "P2 v0.2 complete",
+   "release": "v0.2",
+   "lane": "feature",
+   "status": "blocked",
+   "feature": [
+    "F06"
+   ],
+   "depends": [
+    "p1-goals"
+   ],
+   "branch": "release/0.2-learning-path",
+   "spec": "docs/features/F06-bivo-import.md",
+   "summary": "",
+   "blocked": "F06-A to F06-E open: source file, version, reuse rights, approver"
+  },
+  {
+   "id": "f07-perspectives",
+   "title": "Seven perspectives and goal relationships",
+   "phase": "P2 v0.2 complete",
+   "release": "v0.2",
+   "lane": "feature",
+   "status": "needs-spec",
+   "feature": [
+    "F07"
+   ],
+   "depends": [
+    "p1-goals"
+   ],
+   "branch": "release/0.2-learning-path",
+   "spec": null,
+   "summary": ""
+  },
+  {
+   "id": "f08-learning-plan",
+   "title": "Individual learning plan with eight semesters",
+   "phase": "P2 v0.2 complete",
+   "release": "v0.2",
+   "lane": "feature",
+   "status": "needs-spec",
+   "feature": [
+    "F08"
+   ],
+   "depends": [
+    "f07-perspectives"
+   ],
+   "branch": "release/0.2-learning-path",
+   "spec": null,
+   "summary": ""
+  },
+  {
+   "id": "f11-levels",
+   "title": "Competency levels 0-4 with revisions",
+   "phase": "P2 v0.2 complete",
+   "release": "v0.2",
+   "lane": "feature",
+   "status": "blocked",
+   "feature": [
+    "F11"
+   ],
+   "depends": [
+    "p1-evidence"
+   ],
+   "branch": "release/0.2-learning-path",
+   "spec": "docs/features/F11-nachweise-bewertung.md",
+   "summary": "",
+   "blocked": "F11-A/B: rubric and who may assess"
+  },
+  {
+   "id": "f12-learner-profile",
+   "title": "Learner development profile (mentor view)",
+   "phase": "P2 v0.2 complete",
+   "release": "v0.2",
+   "lane": "feature",
+   "status": "needs-spec",
+   "feature": [
+    "F12"
+   ],
+   "depends": [
+    "f08-learning-plan",
+    "f11-levels"
+   ],
+   "branch": "release/0.2-learning-path",
+   "spec": null,
+   "summary": ""
+  },
+  {
+   "id": "f29-templates",
+   "title": "Task template library, start set T01-T05",
+   "phase": "P2 v0.2 complete",
+   "release": "v0.2",
+   "lane": "feature",
+   "status": "needs-spec",
+   "feature": [
+    "F29"
+   ],
+   "depends": [
+    "p1-tasks"
+   ],
+   "branch": "release/0.2-learning-path",
+   "spec": null,
+   "summary": ""
+  },
+  {
+   "id": "f03-visibility",
+   "title": "Visibility levels PRIVATE / SHARED / FORMAL and access log for C/D",
+   "phase": "P2 v0.2 complete",
+   "release": "v0.2",
+   "lane": "feature",
+   "status": "needs-spec",
+   "feature": [
+    "F03"
+   ],
+   "depends": [
+    "p1-audit-log"
+   ],
+   "branch": "release/0.2-learning-path",
+   "spec": null,
+   "summary": ""
+  },
+  {
+   "id": "f05-retention-basics",
+   "title": "Retention periods per class and deletion job",
+   "phase": "P2 v0.2 complete",
+   "release": "v0.2",
+   "lane": "feature",
+   "status": "blocked",
+   "feature": [
+    "F05"
+   ],
+   "depends": [
+    "f03-visibility"
+   ],
+   "branch": "release/0.2-learning-path",
+   "spec": "docs/features/F05-aufbewahrung-auskunft.md",
+   "summary": "",
+   "blocked": "Retention periods per protection class not decided"
+  },
+  {
+   "id": "f04-consents",
+   "title": "Consent register",
+   "phase": "P3 daily companion",
+   "release": "v0.3",
+   "lane": "feature",
+   "status": "needs-spec",
+   "feature": [
+    "F04"
+   ],
+   "depends": [
+    "f03-visibility"
+   ],
+   "branch": "release/0.3-daily-companion",
+   "spec": null,
+   "summary": ""
+  },
+  {
+   "id": "f13-learner-dashboard",
+   "title": "Learner dashboard and daily reflection",
+   "phase": "P3 daily companion",
+   "release": "v0.3",
+   "lane": "feature",
+   "status": "needs-spec",
+   "feature": [
+    "F13"
+   ],
+   "depends": [
+    "p1-home-views"
+   ],
+   "branch": "release/0.3-daily-companion",
+   "spec": null,
+   "summary": ""
+  },
+  {
+   "id": "f14-journal",
+   "title": "Learning journal",
+   "phase": "P3 daily companion",
+   "release": "v0.3",
+   "lane": "feature",
+   "status": "needs-spec",
+   "feature": [
+    "F14"
+   ],
+   "depends": [
+    "f04-consents"
+   ],
+   "branch": "release/0.3-daily-companion",
+   "spec": null,
+   "summary": ""
+  },
+  {
+   "id": "f15-focus",
+   "title": "Voluntary focus timer and learning time",
+   "phase": "P3 daily companion",
+   "release": "v0.3",
+   "lane": "feature",
+   "status": "needs-spec",
+   "feature": [
+    "F15"
+   ],
+   "depends": [
+    "f04-consents"
+   ],
+   "branch": "release/0.3-daily-companion",
+   "spec": null,
+   "summary": ""
+  },
+  {
+   "id": "f28-conntest",
+   "title": "Admin connection test (LDAP, Jira, GitLab, BCS Agent)",
+   "phase": "P4 connected learning",
+   "release": "v0.4",
+   "lane": "feature",
+   "status": "needs-spec",
+   "feature": [
+    "F28"
+   ],
+   "depends": [
+    "p1-user-admin"
+   ],
+   "branch": "release/0.4-connected-learning",
+   "spec": null,
+   "summary": ""
+  },
+  {
+   "id": "f16-jira",
+   "title": "Direct Jira EDU adapter: link and create with confirmation",
+   "phase": "P4 connected learning",
+   "release": "v0.4",
+   "lane": "feature",
+   "status": "needs-spec",
+   "feature": [
+    "F16"
+   ],
+   "depends": [
+    "p1-tasks",
+    "f28-conntest"
+   ],
+   "branch": "release/0.4-connected-learning",
+   "spec": null,
+   "summary": ""
+  },
+  {
+   "id": "f17-gitlab",
+   "title": "GitLab MR, review and pipeline evidence",
+   "phase": "P4 connected learning",
+   "release": "v0.4",
+   "lane": "feature",
+   "status": "needs-spec",
+   "feature": [
+    "F17"
+   ],
+   "depends": [
+    "p1-evidence",
+    "f28-conntest"
+   ],
+   "branch": "release/0.4-connected-learning",
+   "spec": null,
+   "summary": ""
+  },
+  {
+   "id": "f18-bcs-readonly",
+   "title": "BCS Agent read-only time context (mock first)",
+   "phase": "P4 connected learning",
+   "release": "v0.4",
+   "lane": "feature",
+   "status": "blocked",
+   "feature": [
+    "F18"
+   ],
+   "depends": [
+    "f28-conntest"
+   ],
+   "branch": "release/0.4-connected-learning",
+   "spec": "docs/features/F18-zeiterfassung.md",
+   "summary": "",
+   "blocked": "BCS Agent (AdBuch/Bcs-mcp-wrapper) not audited; multi-user API and access policy open"
+  },
+  {
+   "id": "f19-school-uek",
+   "title": "School and üK information (manual import)",
+   "phase": "P4 connected learning",
+   "release": "v0.4",
+   "lane": "feature",
+   "status": "needs-spec",
+   "feature": [
+    "F19"
+   ],
+   "depends": [
+    "f07-perspectives"
+   ],
+   "branch": "release/0.4-connected-learning",
+   "spec": null,
+   "summary": ""
+  },
+  {
+   "id": "f30-calendar",
+   "title": "Training calendar and capacity view",
+   "phase": "P4 connected learning",
+   "release": "v0.4",
+   "lane": "feature",
+   "status": "needs-spec",
+   "feature": [
+    "F30"
+   ],
+   "depends": [
+    "f19-school-uek"
+   ],
+   "branch": "release/0.4-connected-learning",
+   "spec": null,
+   "summary": ""
+  },
+  {
+   "id": "f20-gamification",
+   "title": "Skill tree, XP and badges without rankings",
+   "phase": "P5 gamification",
+   "release": "v0.5",
+   "lane": "feature",
+   "status": "needs-spec",
+   "feature": [
+    "F20"
+   ],
+   "depends": [
+    "f04-consents"
+   ],
+   "branch": "release/0.5-gamification",
+   "spec": null,
+   "summary": ""
+  },
+  {
+   "id": "f21-knowledge-checks",
+   "title": "Knowledge checks and question bank",
+   "phase": "P5 gamification",
+   "release": "v0.5",
+   "lane": "feature",
+   "status": "needs-spec",
+   "feature": [
+    "F21"
+   ],
+   "depends": [
+    "f07-perspectives"
+   ],
+   "branch": "release/0.5-gamification",
+   "spec": null,
+   "summary": ""
+  },
+  {
+   "id": "f22-checkins",
+   "title": "Check-ins and mentor feedback",
+   "phase": "P6 mentoring",
+   "release": "v0.6",
+   "lane": "feature",
+   "status": "needs-spec",
+   "feature": [
+    "F22"
+   ],
+   "depends": [
+    "f12-learner-profile"
+   ],
+   "branch": "release/0.6-mentoring",
+   "spec": null,
+   "summary": ""
+  },
+  {
+   "id": "f23-reports-documents",
+   "title": "Semester report drafts and encrypted documents",
+   "phase": "P6 mentoring",
+   "release": "v0.6",
+   "lane": "feature",
+   "status": "needs-spec",
+   "feature": [
+    "F23"
+   ],
+   "depends": [
+    "f22-checkins",
+    "f03-visibility"
+   ],
+   "branch": "release/0.6-mentoring",
+   "spec": null,
+   "summary": ""
+  },
+  {
+   "id": "f24-hints-ai",
+   "title": "Graded hints and optional AI suggestions",
+   "phase": "P7 smart learning",
+   "release": "v0.7",
+   "lane": "feature",
+   "status": "needs-spec",
+   "feature": [
+    "F24"
+   ],
+   "depends": [
+    "f29-templates",
+    "f04-consents"
+   ],
+   "branch": "release/0.7-smart-learning",
+   "spec": null,
+   "summary": ""
+  },
+  {
+   "id": "f31-agent-lab",
+   "title": "AI agent and MCP learning lab",
+   "phase": "P7 smart learning",
+   "release": "v0.7",
+   "lane": "feature",
+   "status": "needs-spec",
+   "feature": [
+    "F31"
+   ],
+   "depends": [
+    "f24-hints-ai"
+   ],
+   "branch": "release/0.7-smart-learning",
+   "spec": null,
+   "summary": ""
+  },
+  {
+   "id": "f25-qv",
+   "title": "QV and IPA preparation",
+   "phase": "P8 QV readiness",
+   "release": "v0.8",
+   "lane": "feature",
+   "status": "needs-spec",
+   "feature": [
+    "F25"
+   ],
+   "depends": [
+    "f11-levels",
+    "f12-learner-profile"
+   ],
+   "branch": "release/0.8-qv-readiness",
+   "spec": null,
+   "summary": ""
+  },
+  {
+   "id": "f26-dashboard",
+   "title": "Development dashboard and reports",
+   "phase": "P9 platform",
+   "release": "v1.0",
+   "lane": "feature",
+   "status": "needs-spec",
+   "feature": [
+    "F26"
+   ],
+   "depends": [
+    "f12-learner-profile"
+   ],
+   "branch": "release/1.0-platform",
+   "spec": null,
+   "summary": ""
+  },
+  {
+   "id": "f05-export-deletion",
+   "title": "Self-service export and verified deletion",
+   "phase": "P9 platform",
+   "release": "v1.0",
+   "lane": "feature",
+   "status": "needs-spec",
+   "feature": [
+    "F05"
+   ],
+   "depends": [
+    "f05-retention-basics"
+   ],
+   "branch": "release/1.0-platform",
+   "spec": null,
+   "summary": ""
+  },
+  {
+   "id": "f28-operations",
+   "title": "Monitoring, restore drills, accessibility audit",
+   "phase": "P9 platform",
+   "release": "v1.0",
+   "lane": "feature",
+   "status": "needs-spec",
+   "feature": [
+    "F28"
+   ],
+   "depends": [
+    "p0-backup"
+   ],
+   "branch": "release/1.0-platform",
+   "spec": null,
+   "summary": ""
+  },
+  {
+   "id": "f02-cloud-tenancy",
+   "title": "Tenant from login for cloud operation",
+   "phase": "later",
+   "release": "later",
+   "lane": "feature",
+   "status": "needs-spec",
+   "feature": [
+    "F02"
+   ],
+   "depends": [
+    "f05-export-deletion"
+   ],
+   "branch": "later",
+   "spec": null,
+   "summary": ""
+  }
+ ],
+ "questions": [
+  {
+   "id": "q-cluster",
+   "items": [
+    "p0-gitops"
+   ],
+   "text": "Which Kubernetes cluster will run BB-NATOR, and may Flux be installed there?",
+   "options": [
+    "k3s / RKE2 on own hardware",
+    "OpenShift",
+    "Managed cloud Kubernetes",
+    "Other"
+   ],
+   "hint": "Needed for the Flux bootstrap and the overlay.",
+   "status": "open",
+   "asked": "2026-12-09"
+  },
+  {
+   "id": "q-db",
+   "items": [
+    "p0-gitops",
+    "p0-backup"
+   ],
+   "text": "Where does PostgreSQL run?",
+   "options": [
+    "In the cluster with the CloudNativePG operator",
+    "Existing company PostgreSQL server",
+    "Plain StatefulSet in the cluster"
+   ],
+   "hint": "CloudNativePG brings backups and failover; an existing server moves backups to its operators.",
+   "status": "open",
+   "asked": "2026-12-09"
+  },
+  {
+   "id": "q-ingress",
+   "items": [
+    "p0-gitops"
+   ],
+   "text": "How is the app reached and secured?",
+   "options": [
+    "Ingress + cert-manager with internal CA",
+    "Ingress + existing wildcard certificate",
+    "Other (describe)"
+   ],
+   "hint": "Session cookies are Secure only under HTTPS; the pilot needs HTTPS.",
+   "status": "open",
+   "asked": "2026-12-09"
+  },
+  {
+   "id": "q-secrets",
+   "items": [
+    "p0-gitops"
+   ],
+   "text": "How are secrets stored for the cluster?",
+   "options": [
+    "SOPS + age, decrypted by Flux",
+    "Sealed Secrets",
+    "External Secrets with Vault or similar"
+   ],
+   "hint": "Default proposal: SOPS + age.",
+   "status": "open",
+   "asked": "2026-12-09"
+  },
+  {
+   "id": "q-ldap",
+   "items": [
+    "p0-gitops",
+    "p1-account-status"
+   ],
+   "text": "Is the company LDAP (LDAPS) reachable from the cluster, and which attribute is the stable, never-reused user ID?",
+   "options": [
+    "Yes; objectGUID / entryUUID",
+    "Yes; uid / sAMAccountName",
+    "Not yet reachable"
+   ],
+   "hint": "F01-A. uid-like names can be reused after people leave.",
+   "status": "open",
+   "asked": "2026-12-09"
+  },
+  {
+   "id": "q-mistral-runner",
+   "items": [
+    "p0-agent-workflows"
+   ],
+   "text": "Where should Mistral run its build jobs?",
+   "options": [
+    "GitHub Actions (cloud)",
+    "Vibe Code Web on the GitHub repo",
+    "In the cluster as a CronJob"
+   ],
+   "hint": "GitHub Actions is the proposal: the repo is public, so no private code leaves the company.",
+   "status": "open",
+   "asked": "2026-12-09"
+  },
+  {
+   "id": "q-pilot-data",
+   "items": [
+    "p1-pilot-gate"
+   ],
+   "text": "Does the pilot start with synthetic data or with real apprentices?",
+   "options": [
+    "Synthetic first, real after privacy review",
+    "Real apprentices from day one (privacy review done before)"
+   ],
+   "hint": "Real data requires the privacy gate in RELEASES.md.",
+   "status": "open",
+   "asked": "2026-12-09"
+  },
+  {
+   "id": "q-activation-role",
+   "items": [
+    "p1-user-admin"
+   ],
+   "text": "Who may activate accounts and assign roles in the pilot?",
+   "options": [
+    "BB_LEAD only (ADMIN technical only)",
+    "BB_LEAD and ADMIN"
+   ],
+   "hint": "Default from the 2026-11-23 decision: BB_LEAD for training roles, ADMIN technical.",
+   "status": "open",
+   "asked": "2026-12-09"
+  }
+ ]
+}
