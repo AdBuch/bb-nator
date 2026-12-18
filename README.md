@@ -5,6 +5,7 @@
 > Status: **planning / foundation**. The features below are targets, not yet implemented.
 
 ## Product specification
+- [BB-NATOR Worlds: design system and learning UX](docs/design/DESIGN.md)
 - [Complete product vision and seven planning perspectives](docs/requirements/PRODUCT_VISION.md)
 - [Berufsbildner cockpit and learning-task management specification](docs/requirements/BB_COCKPIT.md)
 - [Three UX mockup wireframes](docs/design/UX_WIREFRAMES.md)
