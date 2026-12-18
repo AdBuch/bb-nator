@@ -96,4 +96,26 @@ describe('git engine', () => {
     g.run('git reset --hard HEAD@{1}');
     expect(msgs(g)).toEqual(['B', 'A']);
   });
+
+  it('abort removes merge-generated conflict files that are deleted on one side', () => {
+    const setup = ['c Init keep.js=1 gone.js=1', 'git switch -c f', 'c F keep.js=2 gone.js=2', 'git switch main', 'c M keep.js=3 gone.js=-'];
+    for (const abort of ['git merge --abort', 'git reset --hard']) {
+      const g = runSetup(setup);
+      const before = g.fingerprint();
+      g.run('git merge f');
+      expect(g.state.work['gone.js']).toContain('<<<<<<<');
+      expect(g.untrackedFiles()).not.toContain('gone.js');
+      expect(g.run(abort).ok).toBe(true);
+      expect(g.state.work['gone.js']).toBeUndefined();
+      expect(g.fingerprint()).toEqual(before);
+    }
+  });
+
+  it('rebase --abort restores the working tree after a delete/modify conflict', () => {
+    const g = runSetup(['c Init x.js=1', 'git switch -c f', 'c F x.js=2', 'git switch main', 'c M x.js=-', 'git switch f']);
+    const before = g.fingerprint();
+    g.run('git rebase main');
+    expect(g.run('git rebase --abort').ok).toBe(true);
+    expect(g.fingerprint()).toEqual(before);
+  });
 });

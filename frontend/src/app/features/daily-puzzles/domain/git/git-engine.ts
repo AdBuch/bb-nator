@@ -202,7 +202,8 @@ export class GitEngine {
 
   untrackedFiles(): string[] {
     const head = this.headTree();
-    return Object.keys(this.state.work).filter(p => !(p in this.state.index) && !(p in head)).sort();
+    // Pfade mit ungelöstem Konflikt sind keine unversionierten Dateien, auch wenn sie in Index und HEAD fehlen.
+    return Object.keys(this.state.work).filter(p => !(p in this.state.index) && !(p in head) && !this.state.conflicts.includes(p)).sort();
   }
 
   private isClean(): boolean {
@@ -821,8 +822,8 @@ export class GitEngine {
       if (this.state.op?.kind !== 'merge') return { ok: false, output: 'fatal: Kein Merge im Gange.' };
       const orig = this.state.op.origHead;
       this.state.op = null;
-      this.state.conflicts = [];
       this.checkoutTree(this.state.commits[orig].tree);
+      this.state.conflicts = [];
       return { ok: true, output: 'Merge abgebrochen.' };
     }
     if (a.includes('--continue')) return this.commit([]);
@@ -1051,10 +1052,10 @@ export class GitEngine {
     if (!op || op.kind !== kind) return { ok: false, output: `fatal: Kein ${kind} im Gange.` };
     const s = op as SequencerOp;
     this.state.op = null;
-    this.state.conflicts = [];
     this.state.head = s.origHeadRef;
     if (s.origHeadRef.kind === 'branch') this.state.branches[s.origHeadRef.name] = s.origHead;
     this.checkoutTree(this.state.commits[s.origHead].tree);
+    this.state.conflicts = [];
     this.state.reflog.unshift({ id: s.origHead, msg: `${kind} (abort)` });
     return { ok: true, output: `${kind} abgebrochen, zurück auf ${s.origHead}.` };
   }
@@ -1062,8 +1063,8 @@ export class GitEngine {
   private sequencerSkip(kind: string): GitResult {
     const op = this.state.op;
     if (!op || op.kind !== kind) return { ok: false, output: `fatal: Kein ${kind} im Gange.` };
-    this.state.conflicts = [];
     this.checkoutTree(this.headTree());
+    this.state.conflicts = [];
     (op as SequencerOp).current = null;
     return this.runSequencer();
   }
@@ -1254,13 +1255,14 @@ export class GitEngine {
     const old = this.headCommit();
     this.state.origHead = old;
     if (this.state.op?.kind === 'merge' && mode !== 'soft') { this.state.op = null; }
+    const conflicted = this.state.conflicts;
     this.state.conflicts = [];
     this.moveHead(target, `reset: moving to ${pos[0] ?? 'HEAD'}`);
     const tree = this.state.commits[target].tree;
     if (mode === 'mixed') this.state.index = clone(tree);
     if (mode === 'hard') {
       const oldHead = old ? this.state.commits[old].tree : {};
-      const untracked = Object.keys(this.state.work).filter(p => !(p in this.state.index) && !(p in oldHead));
+      const untracked = Object.keys(this.state.work).filter(p => !(p in this.state.index) && !(p in oldHead) && !conflicted.includes(p));
       this.state.index = clone(tree);
       const work = clone(tree);
       for (const p of untracked) work[p] = this.state.work[p];
