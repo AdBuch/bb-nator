@@ -17,6 +17,8 @@ export class EducationPlanPage {
  readonly project=signal('');
  readonly gapsOnly=signal(false);
  readonly activeTask=signal<MappedTask|null>(null);
+ readonly editingProject=signal('');
+ readonly draftProjectCodes=signal<string[]>([]);
  readonly draftProject=signal('');
  readonly draftCodes=signal<string[]>([]);
  readonly error=signal('');
@@ -45,7 +47,10 @@ export class EducationPlanPage {
  rows(area:string){return this.plan()?.coverage.filter(r=>r.goal.area===area && (!this.gapsOnly()||linkedCount(r)===0))??[];}
  learnerName(id:string){return this.learners().find(l=>l.id===id)?.name??'Unbekannt';}
  projectName(key:string|null){return projects.find(p=>p.key===key)?.name??'Kein Projekt';}
- begin(task:MappedTask){this.activeTask.set(task);this.draftProject.set(task.projectKey??'');this.draftCodes.set([...task.goalCodes]);this.saveError.set('');}
+ beginProject(){const project=this.project();const data=this.plan();if(!project||!data)return;this.activeTask.set(null);this.editingProject.set(project);this.draftProjectCodes.set([...data.projectGoalCodes]);this.saveError.set('');}
+ toggleProject(code:string,checked:boolean){this.draftProjectCodes.update(c=>checked?[...new Set([...c,code])]:c.filter(x=>x!==code));}
+ saveProject(){const key=this.editingProject();if(!key||this.saving())return;this.saving.set(true);this.saveError.set('');this.http.patch('/api/v1/demo/projects/'+encodeURIComponent(key)+'/goals',{goalCodes:this.draftProjectCodes()}).subscribe({next:()=>{this.saving.set(false);this.editingProject.set('');this.refresh.update(x=>x+1);},error:()=>{this.saving.set(false);this.saveError.set('Projektziele konnten nicht gespeichert werden.');}});}
+ begin(task:MappedTask){this.editingProject.set('');this.activeTask.set(task);this.draftProject.set(task.projectKey??'');this.draftCodes.set([...task.goalCodes]);this.saveError.set('');}
  toggle(code:string,checked:boolean){this.draftCodes.update(c=>checked?[...new Set([...c,code])]:c.filter(x=>x!==code));}
  save(){
    const task=this.activeTask();if(!task||this.saving())return;
