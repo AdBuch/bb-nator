@@ -117,6 +117,14 @@ class LdapSignInIntegrationTest {
     }
 
     @Test
+    void signedInTechnicalAdminCannotAccessDemoPlan() throws Exception {
+        MvcResult result=login("mia.admin","pw-mia.admin");
+        assertThat(result.getResponse().getStatus()).isEqualTo(200);
+        MockHttpSession session=(MockHttpSession) result.getRequest().getSession(false);
+        mvc.perform(get("/api/v1/demo/plan").session(session)).andExpect(status().isForbidden());
+    }
+
+    @Test
     void bootstrapAdministratorSignsInAndSeesOwnSession() throws Exception {
         MvcResult result = login("mia.admin", "pw-mia.admin");
         assertThat(result.getResponse().getStatus()).isEqualTo(200);
