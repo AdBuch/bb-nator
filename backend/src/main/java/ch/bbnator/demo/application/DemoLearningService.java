@@ -1,6 +1,8 @@
 package ch.bbnator.demo.application;
 
 import ch.bbnator.demo.domain.BivoReferenceIndex;
+import ch.bbnator.demo.domain.DemoActivity;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -21,6 +23,8 @@ public final class DemoLearningService {
 
     public interface Repository {
         List<Learner> learners();
+        List<DemoActivity.Event> activity(UUID learnerId, DemoActivity.Window window);
+        boolean shareGame(DemoActivity.GameShare share);
         List<Task> tasks();
         Task create(CreateTask request);
         Task change(UUID id, UpdateTask request);
@@ -33,6 +37,14 @@ public final class DemoLearningService {
 
     public List<Learner> learners() { return repo.learners(); }
     public List<Task> tasks() { return repo.tasks(); }
+    public List<DemoActivity.Event> activity(UUID learnerId, LocalDate day) {
+        if (learnerId != null && repo.learners().stream().noneMatch(l -> l.id().equals(learnerId)))
+            throw new IllegalArgumentException("Unknown demo learner");
+        return repo.activity(learnerId,DemoActivity.window(day));
+    }
+    public boolean shareGame(DemoActivity.GameShare input) {
+        return repo.shareGame(DemoActivity.validate(input));
+    }
 
     public Plan plan(UUID learnerId, String projectKey) {
         if (learnerId != null && repo.learners().stream().noneMatch(l -> l.id().equals(learnerId)))
