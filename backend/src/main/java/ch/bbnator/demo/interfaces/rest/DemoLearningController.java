@@ -28,6 +28,11 @@ public class DemoLearningController {
         return service.plan(learnerId,projectKey);
     }
 
+    @PatchMapping("/projects/{key}/goals")
+    List<String> mapProject(@PathVariable String key, @RequestBody DemoLearningService.GoalSelection selection) {
+        return service.mapProject(key,selection);
+    }
+
     @PatchMapping("/tasks/{id}/mapping")
     DemoLearningService.Task map(@PathVariable UUID id, @RequestBody DemoLearningService.Mapping mapping) {
         return service.map(id,mapping);
