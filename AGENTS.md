@@ -23,6 +23,9 @@ Follow [STEPS.md](STEPS.md): **plan → develop → independent review → test 
 - [Data protection mechanism](docs/requirements/PRIVACY.md)
 - [Roadmap](docs/ROADMAP.md) and [feature documents](docs/features/README.md): update the feature's status and decisions when implementing it
 
+## Frontend design
+- Follow [BB-NATOR Worlds design and learning UX](docs/design/DESIGN.md): desktop-first, visual discovery, accessible work surfaces, action-first navigation and honest preview states. Do not copy existing proprietary UIs or equate activity with competence.
+
 ## Architecture
 - Monorepo; modular monolith.
 - Java 21, Spring Boot, Maven, Angular, PostgreSQL, Flyway and Docker Compose.
