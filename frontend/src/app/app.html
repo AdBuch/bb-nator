@@ -13,6 +13,7 @@
     <button type="button" [class.selected]="view()==='home'" [attr.aria-pressed]="view()==='home'" (click)="select('home')">⌂ <span>Home</span></button>
     <button type="button" [class.selected]="view()==='mentor'" [attr.aria-pressed]="view()==='mentor'" (click)="select('mentor')">▦ <span>Berufsbildner</span></button>
     <button type="button" [class.selected]="view()==='learner'" [attr.aria-pressed]="view()==='learner'" (click)="select('learner')">◇ <span>Meine Aufgaben</span></button>
+    <button type="button" [class.selected]="view()==='plan'" [attr.aria-pressed]="view()==='plan'" (click)="select('plan')">◎ <span>Ausbildungs-Kompass</span></button>
     <button type="button" [class.selected]="view()==='raetsel'" [attr.aria-pressed]="view()==='raetsel'" (click)="select('raetsel')">✦ <span>Daily Challenges</span></button>
     <button type="button" [class.selected]="view()==='lab'" [attr.aria-pressed]="view()==='lab'" (click)="select('lab')">⌘ <span>MailMarmot Lab</span></button>
     <button type="button" [class.selected]="view()==='admin'" [attr.aria-pressed]="view()==='admin'" (click)="select('admin')">⚙ <span>Admin / Updates</span></button>
@@ -27,6 +28,8 @@
     <app-world-lab (back)="select('home')" />
   } @else if (view()==='preview') {
     <app-world-preview [world]="preview()" (back)="select('home')" />
+  } @else if (view()==='plan') {
+    <app-education-plan [learners]="learners()" [tasks]="tasks()" [initialLearner]="learnerId()" (changed)="reload()" />
   } @else if (view()==='mentor') {
     <section class="headline"><div><span class="eyebrow">BERUFSBILDNER-COCKPIT</span><h1>Lernfortschritt begleiten.</h1><p>Aufgaben zuweisen, Ziele zuordnen und Nachweise prüfen.</p></div></section>
     <section class="summary-grid" aria-label="Demo-Kennzahlen">
@@ -49,6 +52,10 @@
             <select id="goal" #g (change)="goal.set(g.value)">
               @for (v of ['Java & Testing','REST & APIs','Git & Code Review','Docker & DevOps','Security','Eigenständigkeit'];track v) { <option [value]="v">{{ v }}</option> }
             </select>
+            <label for="task-project">Projekt (optional)</label>
+            <select id="task-project" #project [value]="projectKey()" (change)="projectKey.set(project.value)"><option value="">Kein Projekt</option>
+              @for(item of projects;track item.key){<option [value]="item.key">{{item.name}}</option>}
+            </select>
             <label for="planned-hours">Sollaufwand in Stunden (optional)</label>
             <input id="planned-hours" #hours type="number" min="0.25" max="40" step="0.25" [value]="plannedHours()" (input)="plannedHours.set(hours.value)" placeholder="z. B. 3.5">
             <button type="submit" class="primary-button">+ Aufgabe zuweisen</button>
@@ -65,7 +72,7 @@
       </div>
       <section class="panel task-panel"><h2>Aufgaben & Reviews</h2>
         @for (task of tasks();track task.id) {
-          <article class="task-line"><div><strong>{{ task.title }}</strong><p>{{ name(task.learnerId) }} · {{ task.learningGoal }}</p><small>{{ task.status }} · Evidenz: {{ task.evidence }} · Soll: {{ formatEffort(task.plannedMinutes) }}</small></div>
+          <article class="task-line"><div><strong>{{ task.title }}</strong><p>{{ name(task.learnerId) }} · {{ task.learningGoal }}</p><small>{{ task.status }} · Evidenz: {{ task.evidence }} · Soll: {{ formatEffort(task.plannedMinutes) }} · BiVo: {{task.goalCodes.join(', ') || 'Nicht zugeordnet'}}</small></div>
             <div class="task-actions">
               <button type="button" (click)="progress(task,'IN_PROGRESS','MISSING')">Starten</button>
               <button type="button" (click)="progress(task,'IN_REVIEW','SUBMITTED')">Review</button>
@@ -83,7 +90,7 @@
       <select id="learner" #selectLearner (change)="learnerId.set(selectLearner.value)">
         @for (l of learners();track l.id) { <option [value]="l.id" [selected]="learnerId()===l.id">{{ l.name }}</option> }
       </select>
-      <h2>Mein aktueller Lehrplan</h2>
+      <h2>Mein aktueller Lehrplan</h2><button type="button" class="link-button" (click)="select('plan')">Ausbildungs-Kompass öffnen ↗</button>
       <p>Semester {{ currentSemester() }} · Fiktiver betrieblicher Beispiel-Lehrpfad, keine offizielle BiVo-Zuordnung.</p>
       @for (milestone of roadmap; track $index) {
         <div class="milestone"><span class="dot" [class.active]="currentSemester()===$index+1" aria-hidden="true"></span><div>
@@ -94,7 +101,7 @@
       <h2>Meine Aufgaben</h2>
       <p>Offener Sollaufwand: {{ formatEffort(openMinutes()) }} · {{ unestimatedOpen() }} offene Aufgaben ohne Schätzung. Keine Ist-Zeiterfassung.</p>
       @for (task of mine();track task.id) {
-        <article class="task-line"><div><strong>{{ task.title }}</strong><p>{{ task.learningGoal }} · {{ task.status }} · Nachweis: {{ task.evidence }} · Soll: {{ formatEffort(task.plannedMinutes) }}</p></div>
+        <article class="task-line"><div><strong>{{ task.title }}</strong><p>{{ task.learningGoal }} · {{ task.status }} · Nachweis: {{ task.evidence }} · Soll: {{ formatEffort(task.plannedMinutes) }} · BiVo: {{task.goalCodes.join(', ') || 'Nicht zugeordnet'}}</p></div>
           @if (task.status!=='DONE') { <button type="button" (click)="progress(task,'IN_REVIEW','SUBMITTED')">Zur Prüfung einreichen</button> }
         </article>
       } @empty { <p>Keine Lernaufgaben.</p> }
