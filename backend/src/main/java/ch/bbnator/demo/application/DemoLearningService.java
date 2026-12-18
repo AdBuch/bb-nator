@@ -14,9 +14,10 @@ public final class DemoLearningService {
                              String projectKey, List<String> goalCodes) {}
     public record UpdateTask(String status, String evidence) {}
     public record Mapping(String projectKey, List<String> goalCodes) {}
+    public record GoalSelection(List<String> goalCodes) {}
     public record Coverage(BivoReferenceIndex.Goal goal, long assigned, long inProgress, long inReview, long done,
                            long verifiedTaskEvidence) {}
-    public record Plan(String version, String source, String sourceIndex, String scope, List<Coverage> coverage) {}
+    public record Plan(String version, String source, String sourceIndex, String scope, List<String> projectGoalCodes, List<Coverage> coverage) {}
 
     public interface Repository {
         List<Learner> learners();
@@ -24,6 +25,8 @@ public final class DemoLearningService {
         Task create(CreateTask request);
         Task change(UUID id, UpdateTask request);
         Task map(UUID id, Mapping mapping);
+        List<String> projectGoalCodes(String projectKey);
+        List<String> replaceProjectGoals(String projectKey,List<String> codes);
     }
     private final Repository repo;
     public DemoLearningService(Repository repo) { this.repo = repo; }
@@ -45,7 +48,7 @@ public final class DemoLearningService {
                 linked.stream().filter(t -> "DONE".equals(t.status()) && "VERIFIED".equals(t.evidence())).count());
         }).toList();
         return new Plan(BivoReferenceIndex.VERSION,BivoReferenceIndex.SOURCE,BivoReferenceIndex.SOURCE_INDEX,
-            "SYNTHETIC_TASK_COVERAGE_ONLY",rows);
+            "SYNTHETIC_TASK_COVERAGE_ONLY",projectKey == null ? List.of() : repo.projectGoalCodes(projectKey),rows);
     }
     private static long count(List<Task> tasks,String status) {
         return tasks.stream().filter(t -> status.equals(t.status())).count();
@@ -62,6 +65,12 @@ public final class DemoLearningService {
         Mapping mapping = normalize(new Mapping(request.projectKey(), request.goalCodes()));
         return repo.create(new CreateTask(request.learnerId(),request.title().trim(),request.learningGoal().trim(),
             minutes,mapping.projectKey(),mapping.goalCodes()));
+    }
+    public List<String> mapProject(String projectKey,GoalSelection request) {
+        if (projectKey == null || request == null || request.goalCodes() == null)
+            throw new IllegalArgumentException("Explicit project and goal list required");
+        Mapping mapping=normalize(new Mapping(projectKey,request.goalCodes()));
+        return repo.replaceProjectGoals(projectKey,mapping.goalCodes());
     }
     public Task map(UUID id, Mapping request) {
         if (request == null || request.goalCodes() == null)
