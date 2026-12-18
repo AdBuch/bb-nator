@@ -147,4 +147,14 @@ describe('git engine', () => {
     g.run('git clean -fd');
     expect(g.state.work['tmp.txt']).toBeUndefined();
   });
+
+  it('git clean respects pathspecs', () => {
+    const g = runSetup(['c Init', 'write build.log x', 'write out.js y', 'write tmp/a.txt z']);
+    g.run('git clean -f build.log');
+    expect(Object.keys(g.state.work).sort()).toEqual(['init.txt', 'out.js', 'tmp/a.txt']);
+    g.run('git clean -f tmp');
+    expect(Object.keys(g.state.work).sort()).toEqual(['init.txt', 'out.js']);
+    g.run('git clean -f *.js');
+    expect(Object.keys(g.state.work)).toEqual(['init.txt']);
+  });
 });

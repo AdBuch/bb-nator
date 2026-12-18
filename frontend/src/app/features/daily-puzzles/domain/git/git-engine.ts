@@ -481,7 +481,10 @@ export class GitEngine {
     const short = a.filter(x => /^-[^-]/.test(x)).join('');
     const dryRun = short.includes('n') || a.includes('--dry-run');
     const force = short.includes('f') || a.includes('--force');
-    const un = this.untrackedFiles();
+    const specs = a.filter(x => !x.startsWith('-'));
+    const matches = (p: string) => specs.some(sp => sp === '.' || p === sp || p.startsWith(sp.replace(/\/?$/, '/'))
+      || (sp.includes('*') && new RegExp('^' + sp.split('*').map(x => x.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$').test(p)));
+    const un = this.untrackedFiles().filter(p => !specs.length || matches(p));
     if (dryRun) return { ok: true, output: un.map(p => `Würde ${p} entfernen`).join('\n') };
     if (!force) return { ok: false, output: 'fatal: clean.requireForce: bitte -f angeben (Vorschau mit -n)' };
     for (const p of un) delete this.state.work[p];
