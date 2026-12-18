@@ -157,4 +157,26 @@ describe('git engine', () => {
     g.run('git clean -f *.js');
     expect(Object.keys(g.state.work)).toEqual(['init.txt']);
   });
+
+  it('accepts alternative conflict resolutions (rm + add -A, restore --staged --worktree)', () => {
+    const del = runSetup(['c Init legacy.js=v1 app.js=v1', 'git switch -c fix', 'c Patch legacy.js=v2 app.js=v2', 'git switch main', 'c Drop legacy.js=-']);
+    del.run('git merge fix');
+    del.run('rm legacy.js');
+    expect(del.run('git add -A').ok).toBe(true);
+    expect(del.run('git commit').ok).toBe(true);
+    expect(del.headTree()['legacy.js']).toBeUndefined();
+    for (const add of ['git add legacy.js']) {
+      const g = runSetup(['c Init legacy.js=v1', 'git switch -c fix', 'c Patch legacy.js=v2', 'git switch main', 'c Drop legacy.js=-']);
+      g.run('git merge fix'); g.run('rm legacy.js');
+      expect(g.run(add).ok).toBe(true);
+      expect(g.run('git commit').ok).toBe(true);
+    }
+    const ours = runSetup(['c Init l.json=10', 'git switch -c f', 'c Raise l.json=50', 'git switch main', 'c Set l.json=100']);
+    ours.run('git merge f');
+    ours.run('git restore --worktree l.json');
+    expect(ours.state.conflicts).toEqual(['l.json']);
+    ours.run('git restore --staged --worktree l.json');
+    expect(ours.run('git commit').ok).toBe(true);
+    expect(ours.headTree()['l.json']).toBe('100');
+  });
 });

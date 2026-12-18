@@ -410,10 +410,10 @@ export class GitEngine {
 
   private add(paths: string[]): GitResult {
     const all = paths.some(p => p === '.' || p === '-A' || p === '--all');
-    const targets = all ? [...new Set([...Object.keys(this.state.work), ...Object.keys(this.state.index)])] : paths.filter(p => !p.startsWith('-'));
+    const targets = all ? [...new Set([...Object.keys(this.state.work), ...Object.keys(this.state.index), ...this.state.conflicts])] : paths.filter(p => !p.startsWith('-'));
     if (!targets.length) return all ? { ok: true, output: '' } : { ok: false, output: 'Nichts angegeben, nichts hinzugefügt.' };
     for (const p of targets) {
-      if (!(p in this.state.work) && !(p in this.state.index)) return { ok: false, output: `fatal: Pfad '${p}' existiert nicht` };
+      if (!(p in this.state.work) && !(p in this.state.index) && !this.state.conflicts.includes(p)) return { ok: false, output: `fatal: Pfad '${p}' existiert nicht` };
       if (this.state.conflicts.includes(p) && hasMarkers(this.state.work[p])) {
         return { ok: false, output: `${p} enthält noch Konfliktmarker (<<<<<<<). Bitte zuerst auflösen.` };
       }
@@ -467,6 +467,8 @@ export class GitEngine {
       if (staged) {
         const from = srcTree ?? head;
         if (f in from) this.state.index[f] = from[f]; else delete this.state.index[f];
+        // Der Index-Eintrag wird ersetzt: damit ist auch ein Konflikt auf diesem Pfad aufgelöst.
+        this.state.conflicts = this.state.conflicts.filter(c => c !== f);
       }
       if (worktree) {
         const from = srcTree ?? this.state.index;
