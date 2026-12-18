@@ -33,9 +33,10 @@ class DemoLearningIntegrationTest {
     @Test void creatingAndReviewingDemoTaskPersists() throws Exception {
         var result = mvc.perform(post("/api/v1/demo/tasks")
                  .contentType(MediaType.APPLICATION_JSON)
-                 .content("{\"learnerId\":\"00000000-0000-4000-8000-000000000001\",\"title\":\"JUnit Test\",\"learningGoal\":\"Testing\"}"))
+                 .content("{\"learnerId\":\"00000000-0000-4000-8000-000000000001\",\"title\":\"JUnit Test\",\"learningGoal\":\"Testing\",\"plannedMinutes\":180}"))
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.status").value("ASSIGNED"))
+            .andExpect(jsonPath("$.plannedMinutes").value(180))
             .andReturn();
         String data = result.getResponse().getContentAsString();
         String id = com.jayway.jsonpath.JsonPath.read(data, "$.id");
@@ -43,7 +44,16 @@ class DemoLearningIntegrationTest {
                  .contentType(MediaType.APPLICATION_JSON)
                  .content("{\"status\":\"DONE\",\"evidence\":\"VERIFIED\"}"))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.evidence").value("VERIFIED"));
+            .andExpect(jsonPath("$.evidence").value("VERIFIED"))
+            .andExpect(jsonPath("$.plannedMinutes").value(180));
+    }
+
+    @Test void plannedEffortCannotBeNegativeOrOutsideQuarterHours() throws Exception {
+        for (int minutes : new int[]{-15, 0, 16, 2401}) {
+            mvc.perform(post("/api/v1/demo/tasks").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"learnerId\":\"00000000-0000-4000-8000-000000000001\",\"title\":\"Demo\",\"learningGoal\":\"Testing\",\"plannedMinutes\":" + minutes + "}"))
+                .andExpect(status().isBadRequest());
+        }
     }
 
     @Test void invalidInputIsRejected() throws Exception {
