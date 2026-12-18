@@ -41,6 +41,25 @@ public class DemoGatewayJpa implements DemoLearningService.Repository {
         }
     }
     @Override @Transactional(readOnly=true)
+    public List<String> projectGoalCodes(String projectKey) {
+        setTenant();
+        List<?> rows=entityManager.createNativeQuery("SELECT goal_code FROM demo_project_goal WHERE tenant_id=:tenant AND project_key=:project ORDER BY goal_code")
+            .setParameter("tenant",TENANT).setParameter("project",projectKey).getResultList();
+        return rows.stream().map(String.class::cast).toList();
+    }
+    @Override @Transactional
+    public List<String> replaceProjectGoals(String projectKey,List<String> codes) {
+        setTenant();
+        // Serialize edits to the same demo project, even if it has no previous links.
+        entityManager.createNativeQuery("SELECT 1 FROM pg_advisory_xact_lock(hashtext(:key))")
+            .setParameter("key",TENANT+":"+projectKey).getSingleResult();
+        entityManager.createNativeQuery("DELETE FROM demo_project_goal WHERE tenant_id=:tenant AND project_key=:project")
+            .setParameter("tenant",TENANT).setParameter("project",projectKey).executeUpdate();
+        for(String code:codes) entityManager.createNativeQuery("INSERT INTO demo_project_goal(tenant_id,project_key,goal_code) VALUES (:tenant,:project,:code)")
+            .setParameter("tenant",TENANT).setParameter("project",projectKey).setParameter("code",code).executeUpdate();
+        return projectGoalCodes(projectKey);
+    }
+    @Override @Transactional(readOnly=true)
     public List<DemoLearningService.Learner> learners() {
         setTenant();
         return learners.findAll().stream()
