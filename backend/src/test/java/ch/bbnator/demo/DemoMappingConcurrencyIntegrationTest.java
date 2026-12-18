@@ -36,9 +36,7 @@ class DemoMappingConcurrencyIntegrationTest {
         var result=mvc.perform(get("/api/v1/demo/tasks")).andExpect(status().isOk()).andReturn();
         List<List<String>> mappings=JsonPath.read(result.getResponse().getContentAsString(),"$[?(@.id == '"+id+"')].goalCodes");
         assertThat(mappings).hasSize(1);
-        assertThat(mappings.getFirst()).satisfiesAnyOf(
-            codes->assertThat(codes).containsExactly("g1","g5"),
-            codes->assertThat(codes).containsExactly("g5","g6"));
+        assertThat(List.of(List.of("g1","g5"),List.of("g5","g6")).contains(mappings.getFirst())).isTrue();
     }
     private void replace(String id,String codes) throws Exception{
         mvc.perform(patch("/api/v1/demo/tasks/"+id+"/mapping").contentType(MediaType.APPLICATION_JSON)
