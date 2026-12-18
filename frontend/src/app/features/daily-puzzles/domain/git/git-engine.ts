@@ -478,10 +478,18 @@ export class GitEngine {
   }
 
   private clean(a: string[]): GitResult {
-    if (!a.some(x => x.startsWith('-') && x.includes('f'))) return { ok: false, output: 'fatal: clean.requireForce: bitte -f angeben' };
+    const short = a.filter(x => /^-[^-]/.test(x)).join('');
+    const dryRun = short.includes('n') || a.includes('--dry-run');
+    const force = short.includes('f') || a.includes('--force');
     const un = this.untrackedFiles();
+    if (dryRun) return { ok: true, output: un.map(p => `Würde ${p} entfernen`).join('\n') };
+    if (!force) return { ok: false, output: 'fatal: clean.requireForce: bitte -f angeben (Vorschau mit -n)' };
     for (const p of un) delete this.state.work[p];
     return { ok: true, output: un.map(p => `Entferne ${p}`).join('\n') };
+  }
+
+  private isKnownPath(p: string): boolean {
+    return p in this.state.work || p in this.state.index || p in this.headTree();
   }
 
   // ------------------------------------------------------------ Commit
@@ -1242,16 +1250,33 @@ export class GitEngine {
 
   private reset(a: string[]): GitResult {
     const mode = a.includes('--hard') ? 'hard' : a.includes('--soft') ? 'soft' : 'mixed';
-    const pos = a.filter(x => !x.startsWith('-'));
     const dd = a.indexOf('--');
-    const head = this.headTree();
-    // Pfad-Reset: Datei aus dem Index nehmen
-    if (dd >= 0 || (pos.length && !this.tryResolve(pos[0]) && (pos[0] in this.state.index || pos[0] in this.state.work))) {
-      const files = dd >= 0 ? a.slice(dd + 1) : pos;
-      for (const f of files) { if (f in head) this.state.index[f] = head[f]; else delete this.state.index[f]; }
+    const before = (dd >= 0 ? a.slice(0, dd) : a).filter(x => !x.startsWith('-'));
+    const after = dd >= 0 ? a.slice(dd + 1) : [];
+    // git reset [<tree-ish>] [--] <pfad>…: Revision optional, Pfade danach
+    let rev: string | null = null;
+    let paths: string[];
+    if (dd >= 0) {
+      if (before.length > 1) return { ok: false, output: 'fatal: Vor "--" ist höchstens eine Revision erlaubt.' };
+      rev = before[0] ?? null;
+      paths = after;
+    } else if (before.length && this.tryResolve(before[0]) && (before.length > 1 || !this.isKnownPath(before[0]))) {
+      rev = before[0];
+      paths = before.slice(1);
+    } else {
+      paths = before;
+    }
+    if (paths.length) {
+      if (mode !== 'mixed') return { ok: false, output: `fatal: --${mode} geht nicht zusammen mit Pfaden.` };
+      const tree = rev ? this.state.commits[this.resolve(rev)].tree : this.headTree();
+      for (const f of paths) {
+        if (!(f in tree) && !(f in this.state.index)) return { ok: false, output: `fatal: Pfad '${f}' ist unbekannt.` };
+      }
+      for (const f of paths) { if (f in tree) this.state.index[f] = tree[f]; else delete this.state.index[f]; }
       return { ok: true, output: '' };
     }
-    const target = this.resolve(pos[0] ?? 'HEAD');
+    const target = this.resolve(rev ?? 'HEAD');
+    const pos = rev ? [rev] : [];
     const old = this.headCommit();
     this.state.origHead = old;
     if (this.state.op?.kind === 'merge' && mode !== 'soft') { this.state.op = null; }

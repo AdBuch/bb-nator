@@ -118,4 +118,33 @@ describe('git engine', () => {
     expect(g.run('git rebase --abort').ok).toBe(true);
     expect(g.fingerprint()).toEqual(before);
   });
+
+  it('reset with a revision and paths only touches those paths', () => {
+    for (const cmd of ['git reset HEAD debug.log', 'git reset -- debug.log', 'git reset HEAD -- debug.log', 'git reset debug.log']) {
+      const g = runSetup(['c Init', 'write app.ts v2', 'write debug.log trace', 'git add app.ts debug.log']);
+      expect(g.run(cmd).ok).toBe(true);
+      expect(g.state.index['app.ts']).toBe('v2');
+      expect(g.state.index['debug.log']).toBeUndefined();
+      expect(g.state.work['debug.log']).toBe('trace');
+    }
+    const g = runSetup(['c Init cfg=1', 'c Change cfg=2']);
+    g.run('git reset HEAD~1 cfg');
+    expect(g.state.index['cfg']).toBe('1');
+    expect(g.state.work['cfg']).toBe('2');
+    expect(g.run('git reset --hard HEAD cfg').ok).toBe(false);
+  });
+
+  it('git clean -n only previews', () => {
+    for (const cmd of ['git clean -n', 'git clean -fn', 'git clean -f --dry-run', 'git clean -nfd']) {
+      const g = runSetup(['c Init', 'write tmp.txt x']);
+      const r = g.run(cmd);
+      expect(r.ok).toBe(true);
+      expect(r.output).toContain('tmp.txt');
+      expect(g.state.work['tmp.txt']).toBe('x');
+    }
+    const g = runSetup(['c Init', 'write tmp.txt x']);
+    expect(g.run('git clean').ok).toBe(false);
+    g.run('git clean -fd');
+    expect(g.state.work['tmp.txt']).toBeUndefined();
+  });
 });
