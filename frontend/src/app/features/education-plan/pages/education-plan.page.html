@@ -5,7 +5,7 @@
     @for(person of learners();track person.id){<option [value]="person.id">{{person.name}} · Semester {{person.semester}}</option>}
   </select>
   <label for="plan-project">Projekt</label>
-  <select id="plan-project" #p [value]="project()" (change)="project.set(p.value)"><option value="">Alle Projekte / Aufgaben</option>
+  <select id="plan-project" #p [value]="project()" [disabled]="saving()" (change)="project.set(p.value);editingProject.set('')"><option value="">Alle Projekte / Aufgaben</option>
     @for(item of projects;track item.key){<option [value]="item.key">{{item.name}}</option>}
   </select>
   <label class="plan-check"><input type="checkbox" [checked]="gapsOnly()" (change)="gapsOnly.set(!gapsOnly())">Nur unzugeordnete Kompetenzen</label>
@@ -27,7 +27,7 @@
       @for(row of rows(area.code);track row.goal.code){
         <article class="plan-row">
           <div><span class="plan-code">{{row.goal.code}}</span> <strong>{{row.goal.label}}</strong></div>
-          <div class="plan-counts">@if(linkedCount(row)===0){<span class="plan-gap">Kein Aufgabenlink</span>}@else{
+          <div class="plan-counts">@if(data.projectGoalCodes.includes(row.goal.code)){<span>Projektziel · geplant</span>}@if(linkedCount(row)===0){<span class="plan-gap">Kein Aufgabenlink</span>}@else{
             <span>{{row.assigned}} geplant</span><span>{{row.inProgress}} in Arbeit</span><span>{{row.inReview}} Review</span><span>{{row.done}} erledigt</span><span>{{row.verifiedTaskEvidence}} Nachweis geprüft</span>
           }</div>
         </article>
@@ -35,9 +35,23 @@
       </details>
     }
   </section>
+  @if(project()){
+    <section class="panel plan-assign">
+      <div class="panel-heading"><h2>Projektziele · {{projectName(project())}}</h2><button type="button" class="primary-button" [disabled]="saving()" (click)="beginProject()">Projektziele definieren</button></div>
+      <p>Geplante Projektziele: {{data.projectGoalCodes.join(', ') || 'Noch keine'}}. Sie gelten für das Projekt, nicht als persönlicher Lernnachweis.</p>
+      @if(editingProject()){
+        <section class="plan-editor"><h3>{{projectName(editingProject())}} · Lernziele auswählen</h3><div class="plan-check-grid">
+          @for(row of data.coverage;track row.goal.code){
+            <label><input type="checkbox" #pc [checked]="draftProjectCodes().includes(row.goal.code)" (change)="toggleProject(row.goal.code,pc.checked)" [disabled]="saving()">{{row.goal.code}} · {{row.goal.label}}</label>
+          }
+        </div>
+        <div class="task-actions"><button type="button" class="primary-button" [disabled]="saving()" (click)="saveProject()">Projektziele speichern</button><button type="button" [disabled]="saving()" (click)="editingProject.set('')">Abbrechen</button></div><p role="alert">{{saveError()}}</p></section>
+      }
+    </section>
+  }
   <section class="panel plan-assign">
     <div class="panel-heading"><h2>Projekte und Aufgaben zuordnen</h2></div>
-    <p>Wähle eine vorhandene Demo-Aufgabe. Eine Aufgabe kann mehrere Referenzen abdecken. Die Projektsicht ergibt sich aus den verknüpften Aufgaben.</p>
+    <p>Wähle eine vorhandene Demo-Aufgabe. Eine Aufgabe kann mehrere Referenzen abdecken. Die Projektziele sind Planung; erst verknüpfte Aufgaben liefern Aufgabenabdeckung.</p>
     @for(task of filteredTasks();track task.id){
       <article class="task-line"><div><strong>{{task.title}}</strong><p>{{learnerName(task.learnerId)}} · {{projectName(task.projectKey)}} · {{task.goalCodes.join(', ') || 'Nicht zugeordnet'}}</p></div><button type="button" (click)="begin(task)" [disabled]="saving()">Zuordnung bearbeiten</button></article>
     } @empty {<p>Keine Aufgaben für diese Auswahl. Lege zuerst eine Aufgabe im Berufsbildner-Cockpit an.</p>}
