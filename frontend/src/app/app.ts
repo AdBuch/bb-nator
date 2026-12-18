@@ -3,11 +3,13 @@ import { HttpClient } from '@angular/common/http';
 import { SessionPage } from './features/identity/pages/session.page';
 import { DailyPuzzlesPage } from './features/daily-puzzles/pages/daily-puzzles.page';
 
+import { demoRoadmap, formatEffort, toPlannedMinutes } from './features/demo-planning/domain/planning';
+
 type View = 'mentor' | 'learner' | 'raetsel' | 'admin';
 type Progress = 'ASSIGNED' | 'IN_PROGRESS' | 'IN_REVIEW' | 'DONE';
 type Evidence = 'MISSING' | 'SUBMITTED' | 'VERIFIED';
 interface Learner { id: string; name: string; semester: number; }
-interface Task { id: string; learnerId: string; title: string; learningGoal: string; status: Progress; evidence: Evidence; }
+interface Task { id: string; learnerId: string; title: string; learningGoal: string; status: Progress; evidence: Evidence; plannedMinutes: number | null; }
 interface UpdateStatus { current: string; latest: string; updateAvailable: boolean; message: string; }
 
 @Component({ selector: 'app-root', imports: [DailyPuzzlesPage, SessionPage], templateUrl: './app.html' })
@@ -21,6 +23,9 @@ export class App {
   readonly notice = signal('');
   readonly learnerId = signal('');
   readonly title = signal('');
+  readonly plannedHours = signal('');
+  readonly roadmap = demoRoadmap;
+  readonly formatEffort = formatEffort;
   readonly goal = signal('Java & Testing');
   readonly updateToken = signal('');
   readonly updateState = signal<UpdateStatus | null>(null);
@@ -49,12 +54,18 @@ export class App {
   count(id: string): number { return this.tasks().filter(x => x.learnerId === id).length; }
   totalDone(): number { return this.tasks().filter(x => x.status === 'DONE').length; }
   done(id: string): number { return this.tasks().filter(x => x.learnerId === id && x.status === 'DONE').length; }
+  currentSemester(): number { return this.learners().find(x=>x.id===this.learnerId())?.semester ?? 0; }
+  openMinutes(): number { return this.mine().filter(t=>t.status!=='DONE').reduce((sum,t)=>sum+(t.plannedMinutes??0),0); }
+  unestimatedOpen(): number { return this.mine().filter(t=>t.status!=='DONE' && t.plannedMinutes==null).length; }
   mine(): Task[] { return this.tasks().filter(x => x.learnerId === this.learnerId()); }
   create(event: Event): void {
     event.preventDefault();
     if (!this.title().trim() || !this.learnerId()) return;
-    this.http.post('/api/v1/demo/tasks', { learnerId:this.learnerId(),title:this.title().trim(),learningGoal:this.goal() })
-      .subscribe({next:()=>{this.notice.set('Aufgabe gespeichert.');this.title.set('');this.reload();},error:()=>this.notice.set('Speichern fehlgeschlagen.')});
+    let plannedMinutes: number | null;
+    try { plannedMinutes = toPlannedMinutes(this.plannedHours()); }
+    catch { this.notice.set('Bitte 0.25 bis 40 Stunden in Viertelstunden angeben.'); return; }
+    this.http.post('/api/v1/demo/tasks', { learnerId:this.learnerId(),title:this.title().trim(),learningGoal:this.goal(),plannedMinutes })
+      .subscribe({next:()=>{this.notice.set('Aufgabe gespeichert.');this.title.set('');this.plannedHours.set('');this.reload();},error:()=>this.notice.set('Speichern fehlgeschlagen.')});
   }
   progress(task: Task, status: Progress, evidence: Evidence): void {
     this.http.patch('/api/v1/demo/tasks/'+encodeURIComponent(task.id),{status,evidence})
