@@ -1,14 +1,15 @@
 import { Component, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { DailyPuzzlesPage } from './features/daily-puzzles/pages/daily-puzzles.page';
 
-type View = 'mentor' | 'learner' | 'admin';
+type View = 'mentor' | 'learner' | 'raetsel' | 'admin';
 type Progress = 'ASSIGNED' | 'IN_PROGRESS' | 'IN_REVIEW' | 'DONE';
 type Evidence = 'MISSING' | 'SUBMITTED' | 'VERIFIED';
 interface Learner { id: string; name: string; semester: number; }
 interface Task { id: string; learnerId: string; title: string; learningGoal: string; status: Progress; evidence: Evidence; }
 interface UpdateStatus { current: string; latest: string; updateAvailable: boolean; message: string; }
 
-@Component({ selector: 'app-root', imports: [], templateUrl: './app.html' })
+@Component({ selector: 'app-root', imports: [DailyPuzzlesPage], templateUrl: './app.html' })
 export class App {
   private readonly http = inject(HttpClient);
   readonly view = signal<View>('mentor');

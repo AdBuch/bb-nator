@@ -5,6 +5,7 @@
   <nav class="nav">
     <button type="button" [class.selected]="view()==='mentor'" [attr.aria-pressed]="view()==='mentor'" (click)="select('mentor')">▦ <span>Berufsbildner</span></button>
     <button type="button" [class.selected]="view()==='learner'" [attr.aria-pressed]="view()==='learner'" (click)="select('learner')">◇ <span>Lernende</span></button>
+    <button type="button" [class.selected]="view()==='raetsel'" [attr.aria-pressed]="view()==='raetsel'" (click)="select('raetsel')">✦ <span>Tagesrätsel</span></button>
     <button type="button" [class.selected]="view()==='admin'" [attr.aria-pressed]="view()==='admin'" (click)="select('admin')">⚙ <span>Admin / Updates</span></button>
   </nav>
   <div class="sidebar-note">Nur fiktive Namen. Keine echte Anmeldung, keine realen Lernendendaten.</div>
@@ -71,6 +72,8 @@
         </article>
       } @empty { <p>Keine Lernaufgaben.</p> }
     </section>
+  } @else if (view()==='raetsel') {
+    <app-daily-puzzles />
   } @else {
     <section class="headline"><div><h1>Admin · Updates</h1><p>Git-Updates prüfen und lokale Docker-Installation neu starten.</p></div></section>
     <section class="panel">
