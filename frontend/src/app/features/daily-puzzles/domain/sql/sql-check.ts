@@ -1,3 +1,5 @@
+import { SQL_SCHEMA, SQL_SEED } from './sql-dataset';
+
 /** Ausfuehren und Vergleichen von SQL-Antworten. Datenbankunabhaengig, damit Tests und UI dieselbe Logik nutzen. */
 
 export interface SqlPuzzle {
@@ -47,20 +49,67 @@ function formatNumber(n: number): string {
 const FORBIDDEN_START = new Set(['begin', 'commit', 'rollback', 'end', 'abort', 'savepoint', 'release', 'start', 'copy', 'vacuum', 'checkpoint', 'listen', 'notify', 'set', 'reset', 'discard', 'load', 'do', 'call', 'prepare', 'execute', 'deallocate', 'lock']);
 const READ_START = new Set(['select', 'with', 'values', 'table', '(', 'explain']);
 
-function stripComments(sql: string): string {
-  return sql.replace(/--[^\n]*/g, ' ').replace(/\/\*[\s\S]*?\*\//g, ' ');
-}
-
-/** Zerlegt in Anweisungen (Semikolons in Zeichenketten werden ignoriert). */
+/**
+ * Zerlegt SQL in Anweisungen. Kommentare werden entfernt; Zeichenketten ('…', E'…', "…", $tag$…$tag$)
+ * bleiben unangetastet, damit weder "--" noch ";" in einem Literal die Erkennung täuschen.
+ */
 export function splitStatements(sql: string): string[] {
   const out: string[] = [];
   let cur = '';
-  let quote: string | null = null;
-  for (const ch of stripComments(sql)) {
-    if (quote) { cur += ch; if (ch === quote) quote = null; continue; }
-    if (ch === "'" || ch === '"') { quote = ch; cur += ch; continue; }
-    if (ch === ';') { if (cur.trim()) out.push(cur.trim()); cur = ''; continue; }
+  let i = 0;
+  const n = sql.length;
+  while (i < n) {
+    const ch = sql[i];
+    const next = sql[i + 1];
+    if (ch === '-' && next === '-') {
+      while (i < n && sql[i] !== '\n') i++;
+      cur += ' ';
+      continue;
+    }
+    if (ch === '/' && next === '*') {
+      let depth = 1;
+      i += 2;
+      while (i < n && depth > 0) {
+        if (sql[i] === '/' && sql[i + 1] === '*') { depth++; i += 2; }
+        else if (sql[i] === '*' && sql[i + 1] === '/') { depth--; i += 2; }
+        else i++;
+      }
+      cur += ' ';
+      continue;
+    }
+    if (ch === "'") {
+      const escapes = /[eE]$/.test(cur) && !/[A-Za-z0-9_][eE]$/.test(cur);
+      let j = i + 1;
+      while (j < n) {
+        if (escapes && sql[j] === '\\') { j += 2; continue; }
+        if (sql[j] === "'") { if (sql[j + 1] === "'") { j += 2; continue; } break; }
+        j++;
+      }
+      cur += sql.slice(i, j + 1);
+      i = j + 1;
+      continue;
+    }
+    if (ch === '"') {
+      let j = i + 1;
+      while (j < n) { if (sql[j] === '"') { if (sql[j + 1] === '"') { j += 2; continue; } break; } j++; }
+      cur += sql.slice(i, j + 1);
+      i = j + 1;
+      continue;
+    }
+    if (ch === '$') {
+      const m = /^\$([A-Za-z_][A-Za-z0-9_]*)?\$/.exec(sql.slice(i));
+      if (m && !/[A-Za-z0-9_]$/.test(cur)) {
+        const tag = m[0];
+        const close = sql.indexOf(tag, i + tag.length);
+        const stop = close < 0 ? n : close + tag.length;
+        cur += sql.slice(i, stop);
+        i = stop;
+        continue;
+      }
+    }
+    if (ch === ';') { if (cur.trim()) out.push(cur.trim()); cur = ''; i++; continue; }
     cur += ch;
+    i++;
   }
   if (cur.trim()) out.push(cur.trim());
   return out;
@@ -84,10 +133,34 @@ export function validateAnswer(sql: string, mode: 'select' | 'dml' = 'select'): 
   return null;
 }
 
-async function runInTx(db: SqlDb, sql: string, readOnly: boolean, check?: string): Promise<QueryResult> {
+const TX_MARKER = 'bbnator_puzzle_tx';
+
+/** Wird geworfen, wenn eine Antwort die Übungstransaktion verlassen hat. Die Daten wurden dann neu aufgesetzt. */
+export class TransactionEscapedError extends Error {}
+
+/** Setzt die Übungsdatenbank komplett neu auf (Schema und Daten). */
+export async function reseed(db: SqlDb): Promise<void> {
+  await db.exec('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
+  await db.exec(SQL_SCHEMA);
+  await db.exec(SQL_SEED);
+}
+
+/**
+ * Führt SQL in einer Transaktion aus, die immer zurückgerollt wird.
+ * Zweite Verteidigungslinie: Ein SET LOCAL-Marker verschwindet, falls die Transaktion vorzeitig endet.
+ * Dann wird die Datenbank neu aufgesetzt und die Antwort abgewiesen.
+ */
+export async function runInTx(db: SqlDb, sql: string, readOnly: boolean, check?: string): Promise<QueryResult> {
   await db.exec(readOnly ? 'BEGIN TRANSACTION READ ONLY' : 'BEGIN');
+  await db.exec(`SET LOCAL application_name = '${TX_MARKER}'`);
+  let escaped = false;
   try {
     const res = await db.exec(sql, { rowMode: 'array' });
+    const marker = await db.exec("SELECT current_setting('application_name')", { rowMode: 'array' });
+    if ((marker[0]?.rows as unknown[][] | undefined)?.[0]?.[0] !== TX_MARKER) {
+      escaped = true;
+      throw new TransactionEscapedError('Die Antwort hat die Übungstransaktion verlassen. Die Übungsdaten wurden zurückgesetzt.');
+    }
     let last = [...res].reverse().find(r => r.fields.length > 0);
     if (check) {
       const c = await db.exec(check, { rowMode: 'array' });
@@ -100,6 +173,7 @@ async function runInTx(db: SqlDb, sql: string, readOnly: boolean, check?: string
     };
   } finally {
     await db.exec('ROLLBACK');
+    if (escaped) await reseed(db);
   }
 }
 

@@ -1,6 +1,6 @@
 import { PGlite } from '@electric-sql/pglite';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { SqlDb, compareResults, runAnswer, runReference, validateAnswer } from './sql-check';
+import { SqlDb, TransactionEscapedError, compareResults, runAnswer, runInTx, runReference, splitStatements, validateAnswer } from './sql-check';
 import { SQL_SCHEMA, SQL_SEED } from './sql-dataset';
 import { SQL_PUZZLES } from './sql-puzzles';
 
@@ -24,6 +24,12 @@ describe('sql puzzles', () => {
     expect(validateAnswer("SELECT lehrbeginn, 1 AS alter FROM lernende WHERE vorname = 'x;commit'")).toBeNull();
     expect(validateAnswer('SELECT 1; COMMIT')).not.toBeNull();
     expect(validateAnswer('UPDATE ticket SET punkte = 1', 'dml')).toBeNull();
+    // Kommentarzeichen in Literalen duerfen nachfolgende Anweisungen nicht verstecken (Codex-Review PR #15)
+    expect(validateAnswer("SELECT '--'; COMMIT; UPDATE ticket SET punkte = 999;", 'dml')).not.toBeNull();
+    expect(validateAnswer("SELECT $$--$$; COMMIT", 'dml')).not.toBeNull();
+    expect(validateAnswer("SELECT E'\\'--'; COMMIT", 'dml')).not.toBeNull();
+    expect(validateAnswer("SELECT '/*'; COMMIT; SELECT '*/'", 'dml')).not.toBeNull();
+    expect(splitStatements("SELECT 'a;b' -- x; y\n; SELECT 2")).toEqual(["SELECT 'a;b'", 'SELECT 2']);
   });
 
   it('every reference solution runs, returns rows and passes as an answer', async () => {
@@ -43,6 +49,12 @@ describe('sql puzzles', () => {
     }
     expect(problems).toEqual([]);
   }, 120_000);
+
+  it('detects an escaped transaction and restores the data', async () => {
+    await expect(runInTx(db, 'COMMIT; UPDATE ticket SET punkte = 999', false)).rejects.toBeInstanceOf(TransactionEscapedError);
+    const r = await db.exec('SELECT count(*) FROM ticket WHERE punkte = 999', { rowMode: 'array' });
+    expect(r[0].rows).toEqual([[0]]);
+  }, 60_000);
 
   it('data changes from dml puzzles are rolled back', async () => {
     const before = await db.exec('SELECT count(*) FROM ticket', { rowMode: 'array' });

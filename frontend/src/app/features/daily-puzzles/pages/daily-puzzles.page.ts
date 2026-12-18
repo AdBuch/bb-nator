@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { GitGameComponent } from '../components/git-game.component';
 import { SqlGameComponent } from '../components/sql-game.component';
-import { GameKind, Progress, currentStreak, dailyNumber, loadProgress, recordSolved, saveProgress, unlockedCount } from '../domain/daily';
+import { GameKind, Progress, currentStreak, dailyNumber, loadProgress, localDayKey, recordSolved, saveProgress, unlockedCount } from '../domain/daily';
 import { GIT_PUZZLES } from '../domain/git/git-puzzles';
 import { SQL_PUZZLES } from '../domain/sql/sql-puzzles';
 
@@ -56,7 +56,9 @@ function storage(): Storage | null {
   `,
 })
 export class DailyPuzzlesPage {
-  private readonly now = new Date();
+  /** Aktueller Tag; wechselt um Mitternacht und beim Zurückkehren in den Tab (Codex-Review PR #15). */
+  private readonly today$ = signal(new Date());
+  private get now(): Date { return this.today$(); }
   readonly game = signal<GameKind>('git');
   readonly practice = signal(false);
   readonly progress = signal<Progress>(loadProgress(storage()));
@@ -75,8 +77,26 @@ export class DailyPuzzlesPage {
   readonly gitPuzzle = computed(() => GIT_PUZZLES[this.chosenFor('git') - 1]);
   readonly sqlPuzzle = computed(() => SQL_PUZZLES[this.chosenFor('sql') - 1]);
 
-  private chosenFor(g: GameKind): number {
-    return this.chosen()[g] ?? dailyNumber(this.now, this.total(g));
+  constructor() {
+    const refresh = () => this.advanceDay(new Date());
+    const timer = setInterval(refresh, 60_000);
+    const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
+    document.addEventListener('visibilitychange', onVisible);
+    inject(DestroyRef).onDestroy(() => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    });
+  }
+
+  /** Neuer Tag: Das gerade offene Rätsel bleibt stehen (kein Verlust laufender Arbeit), das neue Tagesrätsel ist per Link erreichbar. */
+  private advanceDay(d: Date): void {
+    if (localDayKey(d) === localDayKey(this.today$())) return;
+    this.chosen.update(c => ({ git: this.chosenFor('git', c), sql: this.chosenFor('sql', c) }));
+    this.today$.set(d);
+  }
+
+  private chosenFor(g: GameKind, c = this.chosen()): number {
+    return c[g] ?? dailyNumber(this.now, this.total(g));
   }
 
   total(g: GameKind): number { return g === 'git' ? GIT_PUZZLES.length : SQL_PUZZLES.length; }
@@ -86,8 +106,10 @@ export class DailyPuzzlesPage {
   isSolved(g: GameKind, id: number): boolean { return !!this.progress()[g].solved[id]; }
 
   onSolved(g: GameKind, id: number, tries: number): void {
-    const isDaily = id === dailyNumber(this.now, this.total(g));
-    const next = recordSolved(this.progress(), g, id, tries, this.now, isDaily);
+    const solvedAt = new Date();
+    this.advanceDay(solvedAt);
+    const isDaily = id === dailyNumber(solvedAt, this.total(g));
+    const next = recordSolved(this.progress(), g, id, tries, solvedAt, isDaily);
     this.progress.set(next);
     saveProgress(storage(), next);
   }
