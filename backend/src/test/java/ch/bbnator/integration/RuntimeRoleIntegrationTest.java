@@ -61,6 +61,22 @@ class RuntimeRoleIntegrationTest {
     }
 
     @Test
+    void activityEventsRequireTenantScope() throws Exception {
+      String url;
+      try(Connection owner=dataSource.getConnection()){url=owner.getMetaData().getURL();}
+      try(Connection app=DriverManager.getConnection(url,"bbnator_app","test-only-app-pw-42")){
+        app.setAutoCommit(false);
+        try(var stmt=app.createStatement()){
+          try(var rs=stmt.executeQuery("SELECT count(*) FROM demo_activity_event")){assertThat(rs.next()).isTrue();assertThat(rs.getInt(1)).isZero();}
+          stmt.executeQuery("SELECT set_config('app.tenant_id','other',true)").close();
+          try(var rs=stmt.executeQuery("SELECT count(*) FROM demo_activity_event")){assertThat(rs.next()).isTrue();assertThat(rs.getInt(1)).isZero();}
+          stmt.executeQuery("SELECT set_config('app.tenant_id','demo',true)").close();
+          try(var rs=stmt.executeQuery("SELECT count(*) FROM demo_activity_event")){assertThat(rs.next()).isTrue();assertThat(rs.getInt(1)).isGreaterThanOrEqualTo(3);}
+        } finally {app.rollback();}
+      }
+    }
+
+    @Test
     void applicationRoleCannotTouchMigrationHistory() {
         Boolean canRead = jdbc.queryForObject(
                 "SELECT has_table_privilege('bbnator_app', 'flyway_schema_history', 'SELECT')", Boolean.class);
