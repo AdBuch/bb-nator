@@ -22,6 +22,17 @@ public class DemoLearningController {
     @GetMapping("/tasks")
     List<DemoLearningService.Task> tasks() { return service.tasks(); }
 
+    @GetMapping("/plan")
+    DemoLearningService.Plan plan(@RequestParam(required=false) UUID learnerId,
+                                  @RequestParam(required=false) String projectKey) {
+        return service.plan(learnerId,projectKey);
+    }
+
+    @PatchMapping("/tasks/{id}/mapping")
+    DemoLearningService.Task map(@PathVariable UUID id, @RequestBody DemoLearningService.Mapping mapping) {
+        return service.map(id,mapping);
+    }
+
     @PostMapping("/tasks")
     ResponseEntity<DemoLearningService.Task> create(@RequestBody DemoLearningService.CreateTask input) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.create(input));
