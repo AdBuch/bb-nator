@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import { GitGameComponent } from '../components/git-game.component';
 import { SqlGameComponent } from '../components/sql-game.component';
 import { GameKind, Progress, currentStreak, dailyNumber, loadProgress, localDayKey, recordSolved, saveProgress, unlockedCount } from '../domain/daily';
@@ -59,7 +59,9 @@ export class DailyPuzzlesPage {
   /** Aktueller Tag; wechselt um Mitternacht und beim Zurückkehren in den Tab (Codex-Review PR #15). */
   private readonly today$ = signal(new Date());
   private get now(): Date { return this.today$(); }
+  readonly initialGame = input<GameKind>('git');
   readonly game = signal<GameKind>('git');
+  ngOnInit(): void { this.game.set(this.initialGame()); }
   readonly practice = signal(false);
   readonly progress = signal<Progress>(loadProgress(storage()));
   private readonly chosen = signal<Record<GameKind, number | null>>({ git: null, sql: null });
