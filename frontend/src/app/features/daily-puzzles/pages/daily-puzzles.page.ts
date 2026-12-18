@@ -35,7 +35,7 @@ function storage(): Storage | null {
       <div>
         <strong>Heute: Rätsel #{{ today() }}</strong>
         @if (current() !== today()) { <button type="button" class="link-button" (click)="number.set(today())">zum Tagesrätsel</button> }
-        @if (isSolved(game(), today())) { <span class="soft-label">✓ heute gelöst</span> }
+        @if (solvedToday(game())) { <span class="soft-label">✓ heute gelöst</span> }
       </div>
       <label>Archiv
         <select #pick (change)="number.set(+pick.value)">
@@ -104,6 +104,8 @@ export class DailyPuzzlesPage {
   solvedCount(g: GameKind): number { return Object.keys(this.progress()[g].solved).length; }
   streak(g: GameKind): number { return currentStreak(this.progress()[g], this.now); }
   isSolved(g: GameKind, id: number): boolean { return !!this.progress()[g].solved[id]; }
+  /** Nur ein heute gelöstes Tagesrätsel zählt (nicht ein früher im Übungsmodus gelöstes). */
+  solvedToday(g: GameKind): boolean { return this.progress()[g].lastDailyDay === localDayKey(this.now); }
 
   onSolved(g: GameKind, id: number, tries: number): void {
     const solvedAt = new Date();

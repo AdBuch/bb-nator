@@ -150,7 +150,21 @@ export async function reseed(db: SqlDb): Promise<void> {
  * Zweite Verteidigungslinie: Ein SET LOCAL-Marker verschwindet, falls die Transaktion vorzeitig endet.
  * Dann wird die Datenbank neu aufgesetzt und die Antwort abgewiesen.
  */
-export async function runInTx(db: SqlDb, sql: string, readOnly: boolean, check?: string): Promise<QueryResult> {
+const locks = new WeakMap<SqlDb, Promise<unknown>>();
+
+/** Serialisiert ganze Transaktionen (inkl. Rollback und Neuaufbau) auf einer gemeinsam genutzten Verbindung. */
+function withLock<T>(db: SqlDb, task: () => Promise<T>): Promise<T> {
+  const prev = locks.get(db) ?? Promise.resolve();
+  const run = prev.then(task, task);
+  locks.set(db, run.catch(() => undefined));
+  return run;
+}
+
+export function runInTx(db: SqlDb, sql: string, readOnly: boolean, check?: string): Promise<QueryResult> {
+  return withLock(db, () => runInTxUnlocked(db, sql, readOnly, check));
+}
+
+async function runInTxUnlocked(db: SqlDb, sql: string, readOnly: boolean, check?: string): Promise<QueryResult> {
   await db.exec(readOnly ? 'BEGIN TRANSACTION READ ONLY' : 'BEGIN');
   await db.exec(`SET LOCAL application_name = '${TX_MARKER}'`);
   let escaped = false;

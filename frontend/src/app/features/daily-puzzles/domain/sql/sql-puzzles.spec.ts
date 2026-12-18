@@ -56,6 +56,12 @@ describe('sql puzzles', () => {
     expect(r[0].rows).toEqual([[0]]);
   }, 60_000);
 
+  it('serializes concurrent transactions on the shared database', async () => {
+    const p = SQL_PUZZLES.find(x => x.id === 141)!;
+    const [a, b] = await Promise.all([runReference(db, p), runAnswer(db, p, p.solution)]);
+    expect(compareResults(b, a, true).equal).toBe(true);
+  }, 60_000);
+
   it('data changes from dml puzzles are rolled back', async () => {
     const before = await db.exec('SELECT count(*) FROM ticket', { rowMode: 'array' });
     for (const p of SQL_PUZZLES.filter(x => x.mode === 'dml')) await runReference(db, p);
