@@ -80,6 +80,16 @@ class DemoLearningIntegrationTest {
             .content("{\"projectKey\":null,\"goalCodes\":[]}")).andExpect(status().isOk()).andExpect(jsonPath("$.goalCodes.length()").value(0));
     }
 
+    @Test void projectTargetsAreIndependentOfLearnerTaskCoverage() throws Exception {
+        mvc.perform(patch("/api/v1/demo/projects/OTHER/goals").contentType(MediaType.APPLICATION_JSON)
+            .content("{\"goalCodes\":[\"a1\",\"h3\"]}")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2));
+        mvc.perform(get("/api/v1/demo/plan").param("projectKey","OTHER").param("learnerId","00000000-0000-4000-8000-000000000002"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.projectGoalCodes.length()").value(2))
+            .andExpect(jsonPath("$.coverage[?(@.goal.code == 'a1')].assigned").value(org.hamcrest.Matchers.contains(0)));
+        mvc.perform(patch("/api/v1/demo/projects/OTHER/goals").contentType(MediaType.APPLICATION_JSON)
+            .content("{\"goalCodes\":[\"f1\"]}")).andExpect(status().isBadRequest());
+    }
+
     @Test void invalidInputIsRejected() throws Exception {
         mvc.perform(post("/api/v1/demo/tasks").contentType(MediaType.APPLICATION_JSON)
             .content("{\"learnerId\":\"00000000-0000-4000-8000-000000000000\",\"title\":\"x\",\"learningGoal\":\"x\"}"))
