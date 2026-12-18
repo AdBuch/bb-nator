@@ -28,6 +28,23 @@ class DemoSafetyGuardTest {
     }
 
     @Test
+    void refusesClusterWithoutSeparateOptIn() {
+        MockEnvironment env = new MockEnvironment()
+                .withProperty("bbnator.demo.acknowledged", "true")
+                .withProperty("KUBERNETES_SERVICE_HOST", "192.0.2.10");
+        assertThrows(IllegalStateException.class, () -> DemoSafetyGuard.check(env));
+    }
+
+    @Test
+    void allowsAcknowledgedIsolatedClusterPreview() {
+        MockEnvironment env = new MockEnvironment()
+                .withProperty("bbnator.demo.acknowledged", "true")
+                .withProperty("KUBERNETES_SERVICE_HOST", "192.0.2.10")
+                .withProperty("BBNATOR_DEMO_IN_CLUSTER", "true");
+        assertDoesNotThrow(() -> DemoSafetyGuard.check(env));
+    }
+
+    @Test
     void startsWhenAcknowledgedLocally() {
         MockEnvironment env = new MockEnvironment().withProperty("bbnator.demo.acknowledged", "true");
         env.setActiveProfiles("demo");
