@@ -1,0 +1,21 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+patches:
+  - target:
+      kind: ConfigMap
+      name: bb-nator-config
+    patch: |-
+      - op: replace
+        path: /data/SPRING_PROFILES_ACTIVE
+        value: demo
+      - op: replace
+        path: /data/BBNATOR_DEMO_ACKNOWLEDGED
+        value: "true"
+      - op: add
+        path: /data/BBNATOR_DEMO_IN_CLUSTER
+        value: "true"
+      - op: replace
+        path: /data/DB_NAME
+        value: bbnator_preview

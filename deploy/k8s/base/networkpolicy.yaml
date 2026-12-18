@@ -1,0 +1,66 @@
+# No ingress route in this base. Only an authorized operator may port-forward.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: bb-nator-isolate
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: bb-nator
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backend-traffic
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: bb-nator
+      app.kubernetes.io/component: backend
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: bb-nator
+              app.kubernetes.io/component: frontend
+      ports: [{protocol: TCP, port: 8080}]
+  egress:
+    - to:
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports: [{protocol: UDP, port: 53}, {protocol: TCP, port: 53}]
+    # Replace documentation CIDRs in a private overlay, never in this public repo.
+    - to:
+        - ipBlock: {cidr: 192.0.2.1/32}
+      ports: [{protocol: TCP, port: 5432}]
+    - to:
+        - ipBlock: {cidr: 192.0.2.2/32}
+      ports: [{protocol: TCP, port: 636}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: frontend-traffic
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: bb-nator
+      app.kubernetes.io/component: frontend
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports: [{protocol: UDP, port: 53}, {protocol: TCP, port: 53}]
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: bb-nator
+              app.kubernetes.io/component: backend
+      ports: [{protocol: TCP, port: 8080}]
