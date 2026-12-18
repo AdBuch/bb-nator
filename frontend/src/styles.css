@@ -62,3 +62,63 @@ footer { margin-top:30px; color:#5a6b85; font-size:11px; }
 .task-actions button,.task-line button{border:1px solid #b4c5db;background:#eef4ff;color:#184ba1;border-radius:8px;padding:9px 12px;font-weight:700;cursor:pointer}
 .task-actions .primary-button{background:#266cf1;color:white;border-color:#266cf1}
 .task-actions button:disabled{opacity:.5;cursor:not-allowed}code{overflow-wrap:anywhere}
+
+/* Tagesrätsel */
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.game-tabs{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
+.game-tabs button{background:#fff;border:2px solid #e0e7f3;border-radius:14px;padding:16px 18px;text-align:left;cursor:pointer;display:grid;gap:4px;color:#10234b}
+.game-tabs button strong{font-size:18px;letter-spacing:-.3px}.game-tabs button small{color:#52657f}
+.game-tabs button.selected{border-color:#266cf1;background:#eef4ff}
+.game-tabs button:focus-visible,.game-actions button:focus-visible,.term-input input:focus-visible,textarea:focus-visible{outline:3px solid #ffc94d;outline-offset:2px}
+.picker{display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px;margin-bottom:16px}
+.picker>div{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.picker label{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700}
+.picker select{padding:8px;border:1px solid #91a8c8;border-radius:8px;max-width:340px;min-width:0;width:100%;font:inherit}
+.picker label{min-width:0;max-width:100%}
+.picker .practice{font-weight:600;color:#52657f}
+.link-button{background:none;border:0;color:#1f5bd0;text-decoration:underline;cursor:pointer;padding:0}
+.puzzle-brief{margin-bottom:16px}.puzzle-brief h2{margin:8px 0 4px;font-size:21px;letter-spacing:-.4px}
+.puzzle-brief p{font-size:14px;margin:8px 0}.puzzle-brief .goal{color:#10234b}
+.success{background:#e0f8f3;color:#0b655f;border-radius:10px;padding:12px 14px;font-weight:700;margin-top:10px}
+.git-layout{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:16px}
+.terminal-panel{display:flex;flex-direction:column;gap:10px}
+.terminal{background:#0e1a33;color:#d8e3f9;border-radius:12px;padding:14px;height:340px;overflow:auto;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:13px}
+.term-line{white-space:pre-wrap;word-break:break-word}.term-line.muted{color:#8aa4ce;margin-bottom:8px}
+.prompt{color:#ffc94d;font-weight:800;margin-right:6px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+.term-out{margin:2px 0 8px;white-space:pre-wrap;color:#b9c9e6;font:inherit}.term-out.err{color:#ff9b8f}
+.sql-editor .term-out.err{background:#fff1ef;color:#a8321f;padding:10px;border-radius:8px;font-family:ui-monospace,monospace;font-size:13px}
+.term-input{display:flex;align-items:center;gap:8px}
+.term-input input{flex:1;padding:12px;border:1px solid #91a8c8;border-radius:8px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:14px;color:#10234b;min-width:0}
+.term-input .primary-button,.game-actions .primary-button{padding:11px 14px}
+.todo-editor{display:grid;gap:8px;background:#fff8e6;border:1px solid #f0d58a;border-radius:10px;padding:12px}
+.todo-editor label{font-weight:800;font-size:13px}
+.todo-editor textarea,.sql-editor textarea{width:100%;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:14px;padding:10px;border:1px solid #91a8c8;border-radius:8px;color:#10234b;resize:vertical}
+.todo-help{font-size:12px;margin:0}
+.game-actions button{font-size:13px}
+.problems{margin:0;padding:10px 12px 10px 28px;background:#fff1ef;border-radius:10px;color:#8a2a17;font-size:13px}
+.hint{background:#f3f7fd;border-radius:10px;padding:10px 12px;margin:0;font-size:13px;color:#2a3f63}
+.solution{background:#f3f7fd;border:1px dashed #91a8c8;border-radius:10px;padding:12px;font-size:13px;white-space:pre-wrap;margin:0}
+.small-note{font-size:12px;color:#52657f;margin:0}
+.graphs{display:grid;gap:16px;align-content:start;min-width:0}
+.graph{margin:0}.graph figcaption{font-weight:800;font-size:14px;margin-bottom:6px}
+.graph-scroll{overflow:auto;max-height:320px}
+.graph svg text{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;fill:#10234b}
+.graph svg .hash{fill:#8193ad}.graph svg .ref{fill:#1f5bd0;font-weight:800}.graph svg .ref.head{fill:#b7791f}
+.graph svg .ref.tag{fill:#8e44ad}.graph svg .ref.remote{fill:#d9480f}
+.graph-empty{font-size:13px}
+.files h3,.schema h3{margin:0 0 8px;font-size:14px}
+.files ul{list-style:none;padding:0;margin:0;display:grid;gap:4px;font-size:13px}.files li span{color:#52657f;margin-left:6px}
+.sql-layout{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:16px}
+.sql-editor{display:grid;gap:10px;align-content:start}.sql-editor>label{font-weight:800;font-size:13px}
+.verdict{font-weight:700;margin:0;color:#8a2a17}.verdict.ok{color:#0b655f}
+.db-status{margin:0;font-size:13px}
+.result-wrap{overflow:auto;max-height:420px;border:1px solid #e0e7f3;border-radius:10px}
+.result{border-collapse:collapse;width:100%;font-size:13px}
+.result caption{text-align:left;padding:8px 10px;font-size:12px;color:#52657f}
+.result th,.result td{padding:6px 10px;border-bottom:1px solid #edf0f8;text-align:left;white-space:nowrap}
+.result th{position:sticky;top:0;background:#f3f7fd}.result td.null{color:#8193ad;font-style:italic}
+.schema details{border-bottom:1px solid #edf0f8;padding:6px 0}.schema summary{cursor:pointer;font-weight:700}
+.schema ul{list-style:none;padding:4px 0 0 10px;margin:0;font-size:12px;display:grid;gap:2px}
+.privacy-note{margin-top:16px}
+@media(max-width:1080px){.git-layout,.sql-layout{grid-template-columns:1fr}}
+@media(max-width:650px){.game-tabs{grid-template-columns:1fr}.nav{grid-template-columns:1fr 1fr}}

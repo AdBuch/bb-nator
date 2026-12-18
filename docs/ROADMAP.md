@@ -11,6 +11,7 @@
 | Mandanten-Schema und RLS ([F02](features/F02-mandantenfaehigkeit.md)) | Grundlage in `release/0.2-learning-path` (PR #8) |
 | Identität und Login ([F01](features/F01-identitaet-anmeldung.md)) | API umgesetzt (PR #10); Anmeldemaske und Benutzerverwaltung offen |
 | Laufzeitrolle `bbnator_app` | Mandantentrennung wirkt im laufenden Stack (PR #10) |
+| Tagesrätsel ([F29](features/F29-tagesraetsel.md)) | Git- und SQL-Rätsel (je 150) im Frontend, Branch `feat/0.5-daily-puzzles` |
 
 ## Releases
 
@@ -19,7 +20,7 @@
 | **v0.2** Seven Perspectives | Echte Benutzer, Datenschutz-Fundament, Ziele, Pläne, Mentor-Cockpit | [F01](features/F01-identitaet-anmeldung.md), [F02](features/F02-mandantenfaehigkeit.md), [F03](features/F03-datenschutz-mechanismus.md), [F05](features/F05-aufbewahrung-auskunft.md) (Grundlage), [F06](features/F06-bivo-import.md), [F07](features/F07-sieben-perspektiven.md), [F08](features/F08-lernplan.md), [F09](features/F09-mentor-cockpit.md), [F10](features/F10-aufgaben-assistent.md), [F11](features/F11-nachweise-bewertung.md) (Teil), [F12](features/F12-lernendenprofil.md) | Fiktiver Plan zeigt alle sieben Perspektiven; Mentor erstellt und weist zielverknüpfte Aufgaben zu; Rollen- und Mandantengrenzen durch Negativtests belegt |
 | **v0.3** Daily Companion | Alltag der Lernenden | [F04](features/F04-einwilligungen.md), [F13](features/F13-lernenden-dashboard.md), [F14](features/F14-lernjournal.md), [F15](features/F15-fokus-lernzeit.md) | Lernende schliessen einen Tag ab; Zeitarten getrennt; Opt-in geprüft |
 | **v0.4** Connected Learning | Anbindung an bestehende Werkzeuge | [F16](features/F16-jira-integration.md), [F17](features/F17-gitlab-nachweise.md), [F18](features/F18-zeiterfassung.md), [F19](features/F19-schule-uek.md) | Jira-Ticket mit Bestätigung erstellt; GitLab-Nachweise verknüpft; keine Doppelwahrheit |
-| **v0.5** Gamification | Motivation ohne Konkurrenz | [F20](features/F20-gamification.md), [F21](features/F21-wissenschecks.md) (Beginn) | Keine Ranglisten, keine Noten aus XP oder Zeit |
+| **v0.5** Gamification | Motivation ohne Konkurrenz | [F20](features/F20-gamification.md), [F21](features/F21-wissenschecks.md) (Beginn), [F29](features/F29-tagesraetsel.md) (vorgezogen) | Keine Ranglisten, keine Noten aus XP oder Zeit |
 | **v0.6** Mentoring & Dokumentation | Formale Begleitung | [F11](features/F11-nachweise-bewertung.md) (Abschluss), [F21](features/F21-wissenschecks.md), [F22](features/F22-checkins-feedback.md), [F23](features/F23-bildungsbericht-dokumente.md) | Bericht als Entwurf mit Freigabe; Dokumente verschlüsselt |
 | **v0.7** Smart Learning | Gezielte Unterstützung | [F24](features/F24-hinweise-ki.md) | Hinweise verraten keine Lösung; KI-Sperre für Klasse C und D |
 | **v0.8** QV Readiness | Vorbereitung auf das QV | [F25](features/F25-qv-vorbereitung.md) | Bereitschaft mit Nachweisen, keine erfundene Prognose |

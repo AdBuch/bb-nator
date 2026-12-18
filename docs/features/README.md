@@ -40,3 +40,4 @@ Die Reihenfolge und Releases stehen in der [Roadmap](../ROADMAP.md). Grundlagen:
 | [F26](F26-entwicklungs-dashboard.md) | Entwicklungs-Dashboard und Berichte | v1.0 | Idee |
 | [F27](F27-demo-updater.md) | Demo-Modus und lokaler Updater | v0.2a | Umgesetzt (PR #6) |
 | [F28](F28-betrieb.md) | Betrieb, Backup und Deployment | v1.0 | Idee |
+| [F29](F29-tagesraetsel.md) | Tagesrätsel: Daily Rebase (Git) und Daily Query (SQL) | v0.5 (vorgezogen) | Umgesetzt (Frontend, Demo) |
