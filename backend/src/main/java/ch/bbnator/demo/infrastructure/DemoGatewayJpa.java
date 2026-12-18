@@ -7,6 +7,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 /** Spring Data repository adapter scoped to one fictional demo tenant. */
@@ -133,7 +134,10 @@ public class DemoGatewayJpa implements DemoLearningService.Repository {
     @Override @Transactional
     public DemoLearningService.Task map(UUID id, DemoLearningService.Mapping mapping) {
         setTenant();
-        DemoTaskEntity task = tasks.findById(id).orElseThrow(() -> new IllegalArgumentException("Unknown demo task"));
+        DemoTaskEntity task = tasks.findByIdForUpdate(id,TENANT).orElseThrow(() -> new IllegalArgumentException("Unknown demo task"));
+        DemoLearningService.Task previous = toTask(task);
+        if (Objects.equals(previous.projectKey(),mapping.projectKey()) && previous.goalCodes().equals(mapping.goalCodes()))
+            return previous;
         task.projectKey = mapping.projectKey();
         tasks.saveAndFlush(task);
         replaceLinks(task.id,mapping.goalCodes());
@@ -143,7 +147,7 @@ public class DemoGatewayJpa implements DemoLearningService.Repository {
     @Override @Transactional
     public DemoLearningService.Task change(UUID id, DemoLearningService.UpdateTask update) {
         setTenant();
-        DemoTaskEntity task = tasks.findById(id).orElseThrow(() -> new IllegalArgumentException("Unknown demo task"));
+        DemoTaskEntity task = tasks.findByIdForUpdate(id,TENANT).orElseThrow(() -> new IllegalArgumentException("Unknown demo task"));
         String previous=task.status, previousEvidence=task.evidence;
         task.status = update.status();
         task.evidence = update.evidence();
