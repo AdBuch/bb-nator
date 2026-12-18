@@ -77,3 +77,51 @@ jobs:
       - name: Stop and remove test data
         if: always()
         run: docker compose down -v --remove-orphans
+
+  k8s:
+    name: Kubernetes · Render preview
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Render both variants
+        run: |
+          kubectl kustomize deploy/k8s/base > /tmp/bbnator-base.yaml
+          kubectl kustomize deploy/k8s/overlays/preview > /tmp/bbnator-preview.yaml
+          grep -q 'SPRING_PROFILES_ACTIVE: prod' /tmp/bbnator-base.yaml
+          grep -q 'SPRING_PROFILES_ACTIVE: demo' /tmp/bbnator-preview.yaml
+
+  images:
+    name: Publish tested release images
+    if: github.event_name == 'push' && github.ref == 'refs/heads/release/0.2-learning-path'
+    needs: [backend, frontend, updater, smoke, k8s]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build immutable image pair
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="ghcr.io/${GITHUB_REPOSITORY,,}"
+          tag="release-0.2-$(git show -s --format=%ct HEAD | xargs -I '{}' date -u -d '@{}' +%Y%m%d%H%M%S)-${GITHUB_SHA:0:7}"
+          for component in backend frontend; do
+            docker build --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" --label "org.opencontainers.image.revision=${GITHUB_SHA}" -t "${repo}-${component}:${tag}" -t "${repo}-${component}:release-0.2" "./${component}"
+          done
+          echo "IMAGE_TAG=${tag}" >> "$GITHUB_ENV"
+      - name: Push both immutable images, then release aliases
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="ghcr.io/${GITHUB_REPOSITORY,,}"
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for component in backend frontend; do
+            docker push "${repo}-${component}:${IMAGE_TAG}"
+          done
+          for component in backend frontend; do
+            docker push "${repo}-${component}:release-0.2"
+          done
+          echo "Use matching immutable tag: ${IMAGE_TAG}" >> "$GITHUB_STEP_SUMMARY"
