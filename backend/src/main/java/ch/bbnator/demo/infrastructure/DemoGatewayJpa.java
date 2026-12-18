@@ -27,7 +27,7 @@ public class DemoGatewayJpa implements DemoLearningService.Repository {
             .setParameter("tenant", TENANT).getSingleResult();
     }
     private DemoLearningService.Task toTask(DemoTaskEntity t) {
-        return new DemoLearningService.Task(t.id,t.learnerId,t.title,t.learningGoal,t.status,t.evidence);
+        return new DemoLearningService.Task(t.id,t.learnerId,t.title,t.learningGoal,t.status,t.evidence,t.plannedMinutes);
     }
     @Override @Transactional(readOnly=true)
     public List<DemoLearningService.Learner> learners() {
@@ -53,6 +53,7 @@ public class DemoGatewayJpa implements DemoLearningService.Repository {
         t.learningGoal = input.learningGoal();
         t.status = "ASSIGNED";
         t.evidence = "MISSING";
+        t.plannedMinutes = input.plannedMinutes();
         return toTask(tasks.save(t));
     }
     @Override @Transactional
