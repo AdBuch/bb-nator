@@ -27,7 +27,18 @@ public class DemoGatewayJpa implements DemoLearningService.Repository {
             .setParameter("tenant", TENANT).getSingleResult();
     }
     private DemoLearningService.Task toTask(DemoTaskEntity t) {
-        return new DemoLearningService.Task(t.id,t.learnerId,t.title,t.learningGoal,t.status,t.evidence,t.plannedMinutes);
+        List<?> codes = entityManager.createNativeQuery("SELECT goal_code FROM demo_task_goal WHERE task_id = :id AND tenant_id = :tenant ORDER BY goal_code")
+            .setParameter("id",t.id).setParameter("tenant",TENANT).getResultList();
+        return new DemoLearningService.Task(t.id,t.learnerId,t.title,t.learningGoal,t.status,t.evidence,t.plannedMinutes,
+            t.projectKey,codes.stream().map(String.class::cast).toList());
+    }
+    private void replaceLinks(UUID taskId,List<String> codes) {
+        entityManager.createNativeQuery("DELETE FROM demo_task_goal WHERE task_id = :id AND tenant_id = :tenant")
+            .setParameter("id",taskId).setParameter("tenant",TENANT).executeUpdate();
+        for (String code : codes) {
+            entityManager.createNativeQuery("INSERT INTO demo_task_goal(task_id, tenant_id, goal_code) VALUES (:id,:tenant,:code)")
+                .setParameter("id",taskId).setParameter("tenant",TENANT).setParameter("code",code).executeUpdate();
+        }
     }
     @Override @Transactional(readOnly=true)
     public List<DemoLearningService.Learner> learners() {
@@ -54,7 +65,19 @@ public class DemoGatewayJpa implements DemoLearningService.Repository {
         t.status = "ASSIGNED";
         t.evidence = "MISSING";
         t.plannedMinutes = input.plannedMinutes();
-        return toTask(tasks.save(t));
+        t.projectKey = input.projectKey();
+        DemoTaskEntity saved = tasks.saveAndFlush(t);
+        replaceLinks(saved.id,input.goalCodes());
+        return toTask(saved);
+    }
+    @Override @Transactional
+    public DemoLearningService.Task map(UUID id, DemoLearningService.Mapping mapping) {
+        setTenant();
+        DemoTaskEntity task = tasks.findById(id).orElseThrow(() -> new IllegalArgumentException("Unknown demo task"));
+        task.projectKey = mapping.projectKey();
+        tasks.saveAndFlush(task);
+        replaceLinks(task.id,mapping.goalCodes());
+        return toTask(task);
     }
     @Override @Transactional
     public DemoLearningService.Task change(UUID id, DemoLearningService.UpdateTask update) {
