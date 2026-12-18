@@ -1,0 +1,99 @@
+import { describe, expect, it } from 'vitest';
+import { runSetup } from './puzzle-runner';
+
+const msgs = (g: ReturnType<typeof runSetup>, rev = 'HEAD') =>
+  g.run(`git log ${rev}`).output.split('\n').map(l => l.replace(/^\S+ (\([^)]*\) )?/, ''));
+
+describe('git engine', () => {
+  it('commits, branches and fast-forward merges', () => {
+    const g = runSetup(['c A', 'git switch -c feature', 'c B', 'git switch main']);
+    expect(g.run('git merge feature').output).toContain('Fast-forward');
+    expect(g.state.branches['main']).toBe(g.state.branches['feature']);
+  });
+
+  it('creates merge commits with two parents', () => {
+    const g = runSetup(['c A', 'git switch -c feature', 'c B', 'git switch main', 'c C']);
+    expect(g.run('git merge feature').ok).toBe(true);
+    expect(g.state.commits[g.headCommit()!].parents).toHaveLength(2);
+    expect(Object.keys(g.state.work).sort()).toEqual(['a.txt', 'b.txt', 'c.txt']);
+  });
+
+  it('reports conflicts and resolves them', () => {
+    const g = runSetup(['c A x=1', 'git switch -c f', 'c B x=2', 'git switch main', 'c C x=3']);
+    const r = g.run('git merge f');
+    expect(r.ok).toBe(false);
+    expect(g.state.work['x']).toContain('<<<<<<<');
+    expect(g.run('git add x').ok).toBe(false);
+    expect(g.run('git commit -m done').ok).toBe(false);
+    g.run('git checkout --theirs x');
+    expect(g.state.work['x']).toBe('2');
+    g.run('git add x');
+    expect(g.run('git commit').ok).toBe(true);
+    expect(g.state.op).toBeNull();
+  });
+
+  it('rebases a branch onto main', () => {
+    const g = runSetup(['c A', 'git switch -c f', 'c B', 'c C', 'git switch main', 'c D', 'git switch f']);
+    expect(g.run('git rebase main').ok).toBe(true);
+    expect(msgs(g)).toEqual(['C', 'B', 'D', 'A']);
+    expect(g.currentBranch()).toBe('f');
+  });
+
+  it('rebase --onto moves only part of a branch', () => {
+    const g = runSetup(['c A', 'git switch -c base', 'c B', 'git switch -c top', 'c C', 'git switch main']);
+    g.run('git rebase --onto main base top');
+    expect(msgs(g)).toEqual(['C', 'A']);
+  });
+
+  it('interactive rebase squashes, rewords and drops', () => {
+    const g = runSetup(['c A', 'c B', 'c C', 'c D']);
+    const r = g.run('git rebase -i HEAD~3');
+    expect(r.todo).toHaveLength(3);
+    const res = g.submitTodo(['pick B', 'fixup C', 'reword D -> D neu']);
+    expect(res.ok).toBe(true);
+    expect(msgs(g)).toEqual(['D neu', 'B', 'A']);
+    expect(Object.keys(g.headTree()).sort()).toEqual(['a.txt', 'b.txt', 'c.txt', 'd.txt']);
+  });
+
+  it('cherry-picks ranges and skips duplicates', () => {
+    const g = runSetup(['c A', 'git switch -c f', 'c B', 'c C', 'c D', 'git switch main']);
+    g.run('git cherry-pick f~2..f');
+    expect(msgs(g)).toEqual(['D', 'C', 'A']);
+  });
+
+  it('reverts a commit', () => {
+    const g = runSetup(['c A', 'c B']);
+    g.run('git revert HEAD');
+    expect(msgs(g)[0]).toBe('Revert "B"');
+    expect(Object.keys(g.state.work)).toEqual(['a.txt']);
+  });
+
+  it('stashes and pops changes', () => {
+    const g = runSetup(['c A x=1', 'write x 2']);
+    g.run('git stash');
+    expect(g.state.work['x']).toBe('1');
+    g.run('git stash pop');
+    expect(g.state.work['x']).toBe('2');
+    expect(g.state.stash).toHaveLength(0);
+  });
+
+  it('rejects non-fast-forward pushes', () => {
+    const g = runSetup(['c A', 'remote init', 'remote c main R', 'c L']);
+    expect(g.run('git push').ok).toBe(false);
+    g.run('git pull --rebase');
+    expect(g.run('git push').ok).toBe(true);
+    expect(msgs(g)).toEqual(['L', 'R', 'A']);
+  });
+
+  it('force-with-lease protects unseen remote work', () => {
+    const g = runSetup(['c A', 'remote init', 'remote c main R', 'git commit --amend -m A2']);
+    expect(g.run('git push --force-with-lease').ok).toBe(false);
+    expect(g.run('git push --force').ok).toBe(true);
+  });
+
+  it('recovers via reflog', () => {
+    const g = runSetup(['c A', 'c B', 'git reset --hard HEAD~1']);
+    g.run('git reset --hard HEAD@{1}');
+    expect(msgs(g)).toEqual(['B', 'A']);
+  });
+});
