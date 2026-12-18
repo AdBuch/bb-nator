@@ -1,5 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { ActivityPage } from './features/activity/pages/activity.page';
 import { EducationPlanPage } from './features/education-plan/pages/education-plan.page';
 import { projects } from './features/education-plan/domain/education-plan';
 import { WorldHomeComponent } from './features/worlds/components/world-home.component';
@@ -11,14 +12,14 @@ import { DailyPuzzlesPage } from './features/daily-puzzles/pages/daily-puzzles.p
 
 import { demoRoadmap, formatEffort, toPlannedMinutes } from './features/demo-planning/domain/planning';
 
-type View = 'home' | 'mentor' | 'learner' | 'raetsel' | 'lab' | 'preview' | 'plan' | 'admin';
+type View = 'home' | 'mentor' | 'learner' | 'raetsel' | 'lab' | 'preview' | 'plan' | 'activity' | 'admin';
 type Progress = 'ASSIGNED' | 'IN_PROGRESS' | 'IN_REVIEW' | 'DONE';
 type Evidence = 'MISSING' | 'SUBMITTED' | 'VERIFIED';
 interface Learner { id: string; name: string; semester: number; }
 interface Task { id: string; learnerId: string; title: string; learningGoal: string; status: Progress; evidence: Evidence; plannedMinutes: number | null; projectKey:string|null; goalCodes:string[]; }
 interface UpdateStatus { current: string; latest: string; updateAvailable: boolean; message: string; }
 
-@Component({ selector: 'app-root', imports: [DailyPuzzlesPage, SessionPage, WorldHomeComponent, WorldLabComponent, WorldPreviewComponent, EducationPlanPage], templateUrl: './app.html' })
+@Component({ selector: 'app-root', imports: [DailyPuzzlesPage, SessionPage, WorldHomeComponent, WorldLabComponent, WorldPreviewComponent, EducationPlanPage, ActivityPage], templateUrl: './app.html' })
 export class App {
   private readonly http = inject(HttpClient);
   readonly view = signal<View>('home');
@@ -29,6 +30,8 @@ export class App {
   readonly mode = signal<'loading'|'demo'|'session'|'unavailable'>('loading');
   readonly demoEnabled = signal(false);
   readonly notice = signal('');
+  readonly shareBusy=signal(false);
+  readonly shareNotice=signal('');
   readonly learnerId = signal('');
   readonly title = signal('');
   readonly plannedHours = signal('');
@@ -88,6 +91,15 @@ export class App {
     catch { this.notice.set('Bitte 0.25 bis 40 Stunden in Viertelstunden angeben.'); return; }
     this.http.post('/api/v1/demo/tasks', { learnerId:this.learnerId(),title:this.title().trim(),learningGoal:this.goal(),plannedMinutes,projectKey:this.projectKey()||null })
       .subscribe({next:()=>{this.notice.set('Aufgabe gespeichert.');this.title.set('');this.plannedHours.set('');this.reload();},error:()=>this.notice.set('Speichern fehlgeschlagen.')});
+  }
+  sharePuzzle(result:{game:'git'|'sql';puzzleId:number}):void {
+    if(this.mode()!=='demo'||!this.learnerId()||this.shareBusy())return;
+    const learnerId=this.learnerId();
+    this.shareBusy.set(true);this.shareNotice.set('');
+    this.http.post<{created:boolean}>('/api/v1/demo/activity/game-share',{learnerId,...result}).subscribe({
+      next:x=>{this.shareBusy.set(false);this.shareNotice.set(x.created?'Demo-Ergebnis freiwillig geteilt.':'Dieses Demo-Ergebnis wurde bereits geteilt.');},
+      error:()=>{this.shareBusy.set(false);this.shareNotice.set('Freigabe nicht bestätigt.');}
+    });
   }
   progress(task: Task, status: Progress, evidence: Evidence): void {
     this.http.patch('/api/v1/demo/tasks/'+encodeURIComponent(task.id),{status,evidence})
