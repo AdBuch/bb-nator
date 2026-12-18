@@ -56,6 +56,30 @@ class DemoLearningIntegrationTest {
         }
     }
 
+    @Test void educationPlanIsScopedAndMappingPersists() throws Exception {
+        var result=mvc.perform(post("/api/v1/demo/tasks").contentType(MediaType.APPLICATION_JSON)
+            .content("{\"learnerId\":\"00000000-0000-4000-8000-000000000002\",\"title\":\"AI demo\",\"learningGoal\":\"Review\",\"projectKey\":\"AI_LAB\",\"goalCodes\":[\"g5\",\"g5\"]}"))
+            .andExpect(status().isCreated()).andExpect(jsonPath("$.goalCodes.length()").value(1)).andReturn();
+        String id=com.jayway.jsonpath.JsonPath.read(result.getResponse().getContentAsString(),"$.id");
+        mvc.perform(patch("/api/v1/demo/tasks/"+id+"/mapping").contentType(MediaType.APPLICATION_JSON)
+            .content("{\"projectKey\":\"AI_LAB\",\"goalCodes\":[\"g5\",\"g6\"]}"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.goalCodes.length()").value(2));
+        mvc.perform(patch("/api/v1/demo/tasks/"+id).contentType(MediaType.APPLICATION_JSON)
+            .content("{\"status\":\"DONE\",\"evidence\":\"VERIFIED\"}"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.goalCodes.length()").value(2));
+        mvc.perform(get("/api/v1/demo/plan").param("learnerId","00000000-0000-4000-8000-000000000002").param("projectKey","AI_LAB"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.scope").value("SYNTHETIC_TASK_COVERAGE_ONLY"))
+            .andExpect(jsonPath("$.coverage.length()").value(25))
+            .andExpect(jsonPath("$.coverage[?(@.goal.code == 'g5')].done").value(org.hamcrest.Matchers.contains(1)))
+            .andExpect(jsonPath("$.coverage[?(@.goal.code == 'g6')].verifiedTaskEvidence").value(org.hamcrest.Matchers.contains(1)));
+        mvc.perform(get("/api/v1/demo/plan").param("learnerId","00000000-0000-4000-8000-000000000001").param("projectKey","AI_LAB"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.coverage[?(@.goal.code == 'g5')].done").value(org.hamcrest.Matchers.contains(0)));
+        mvc.perform(patch("/api/v1/demo/tasks/"+id+"/mapping").contentType(MediaType.APPLICATION_JSON)
+            .content("{\"projectKey\":\"AI_LAB\",\"goalCodes\":[\"f1\"]}")).andExpect(status().isBadRequest());
+        mvc.perform(patch("/api/v1/demo/tasks/"+id+"/mapping").contentType(MediaType.APPLICATION_JSON)
+            .content("{\"projectKey\":null,\"goalCodes\":[]}")).andExpect(status().isOk()).andExpect(jsonPath("$.goalCodes.length()").value(0));
+    }
+
     @Test void invalidInputIsRejected() throws Exception {
         mvc.perform(post("/api/v1/demo/tasks").contentType(MediaType.APPLICATION_JSON)
             .content("{\"learnerId\":\"00000000-0000-4000-8000-000000000000\",\"title\":\"x\",\"learningGoal\":\"x\"}"))
