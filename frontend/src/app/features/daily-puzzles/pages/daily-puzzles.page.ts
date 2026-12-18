@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
 import { GitGameComponent } from '../components/git-game.component';
 import { SqlGameComponent } from '../components/sql-game.component';
 import { GameKind, Progress, currentStreak, dailyNumber, loadProgress, localDayKey, recordSolved, saveProgress, unlockedCount } from '../domain/daily';
@@ -52,7 +52,14 @@ function storage(): Storage | null {
     } @else {
       <app-sql-game [puzzle]="sqlPuzzle()" (solvedChange)="onSolved('sql', sqlPuzzle().id, $event)" />
     }
-    <p class="small-note privacy-note">Dein Fortschritt bleibt nur in diesem Browser. Es gibt keine Ranglisten und die Rätsel sind kein Kompetenznachweis.</p>
+    @if(demoShareName() && isSolved(game(),current())) {
+      <section class="panel" aria-label="Freiwillige Demo-Freigabe">
+        <h2>Ergebnis freiwillig teilen</h2><p>Teile für {{demoShareName()}} nur die Rätselnummer und die Tatsache, dass du dieses Browser-Ergebnis im synthetischen Tagesrückblick zeigen möchtest. Keine Versuche, Spielzeit, Antworten oder Serien. Das Browser-Ergebnis ist keinem echten Konto zugeordnet und wird nicht verifiziert.</p>
+        <button type="button" class="primary-button" [disabled]="shareBusy()" (click)="shareCurrent()">Demo-Ergebnis teilen</button>
+        <p role="status">{{shareNotice()}}</p>
+      </section>
+    }
+    <p class="small-note privacy-note">Dein Spielfortschritt bleibt lokal, ausser du teilst in der synthetischen Vorschau ausdrücklich ein einzelnes Ergebnis. Es gibt keine Ranglisten und die Rätsel sind kein Kompetenznachweis.</p>
   `,
 })
 export class DailyPuzzlesPage {
@@ -60,6 +67,11 @@ export class DailyPuzzlesPage {
   private readonly today$ = signal(new Date());
   private get now(): Date { return this.today$(); }
   readonly initialGame = input<GameKind>('git');
+  readonly demoShareName=input('');
+  readonly shareBusy=input(false);
+  readonly shareNotice=input('');
+  readonly sharePuzzle=output<{game:GameKind;puzzleId:number}>();
+  shareCurrent():void { if(this.demoShareName() && !this.shareBusy() && this.isSolved(this.game(),this.current()))this.sharePuzzle.emit({game:this.game(),puzzleId:this.current()}); }
   readonly game = signal<GameKind>('git');
   ngOnInit(): void { this.game.set(this.initialGame()); }
   readonly practice = signal(false);
