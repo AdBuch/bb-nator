@@ -1,21 +1,27 @@
 import { Component, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { WorldHomeComponent } from './features/worlds/components/world-home.component';
+import { WorldLabComponent } from './features/worlds/components/world-lab.component';
+import { WorldPreviewComponent } from './features/worlds/components/world-preview.component';
+import type { WorldAction, PreviewWorld } from './features/worlds/domain/worlds';
 import { SessionPage } from './features/identity/pages/session.page';
 import { DailyPuzzlesPage } from './features/daily-puzzles/pages/daily-puzzles.page';
 
 import { demoRoadmap, formatEffort, toPlannedMinutes } from './features/demo-planning/domain/planning';
 
-type View = 'mentor' | 'learner' | 'raetsel' | 'admin';
+type View = 'home' | 'mentor' | 'learner' | 'raetsel' | 'lab' | 'preview' | 'admin';
 type Progress = 'ASSIGNED' | 'IN_PROGRESS' | 'IN_REVIEW' | 'DONE';
 type Evidence = 'MISSING' | 'SUBMITTED' | 'VERIFIED';
 interface Learner { id: string; name: string; semester: number; }
 interface Task { id: string; learnerId: string; title: string; learningGoal: string; status: Progress; evidence: Evidence; plannedMinutes: number | null; }
 interface UpdateStatus { current: string; latest: string; updateAvailable: boolean; message: string; }
 
-@Component({ selector: 'app-root', imports: [DailyPuzzlesPage, SessionPage], templateUrl: './app.html' })
+@Component({ selector: 'app-root', imports: [DailyPuzzlesPage, SessionPage, WorldHomeComponent, WorldLabComponent, WorldPreviewComponent], templateUrl: './app.html' })
 export class App {
   private readonly http = inject(HttpClient);
-  readonly view = signal<View>('mentor');
+  readonly view = signal<View>('home');
+  readonly game = signal<'git'|'sql'>('git');
+  readonly preview = signal<PreviewWorld>('ai');
   readonly learners = signal<Learner[]>([]);
   readonly tasks = signal<Task[]>([]);
   readonly mode = signal<'loading'|'demo'|'session'|'unavailable'>('loading');
@@ -33,6 +39,17 @@ export class App {
   readonly updateNotice = signal('Nur lokal mit scripts/start.sh oder scripts/start.ps1.');
   constructor() { this.reload(); }
   select(v: View): void { this.view.set(v); }
+  openWorld(action: WorldAction): void {
+    switch(action) {
+      case 'git': case 'sql': this.game.set(action); this.select('raetsel'); break;
+      case 'missions': case 'learning': this.select('learner'); break;
+      case 'reviews': this.select('mentor'); break;
+      case 'smtp': this.select('lab'); break;
+      case 'ai': case 'journal': this.preview.set(action); this.select('preview'); break;
+    }
+  }
+  openTasks(): number { return this.mine().filter(t=>t.status!=='DONE').length; }
+  reviewTasks(): number { return this.mine().filter(t=>t.status==='IN_REVIEW').length; }
   reload(): void {
     this.http.get<Learner[]>('/api/v1/demo/learners').subscribe({
       next: x => {
