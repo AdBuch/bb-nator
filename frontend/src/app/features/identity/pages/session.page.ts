@@ -3,13 +3,17 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { finalize } from 'rxjs';
 import { SessionApi } from '../infrastructure/session-api';
 import { roleView, SessionUser } from '../domain/session';
+import { WorldHomeComponent } from '../../worlds/components/world-home.component';
+import { WorldLabComponent } from '../../worlds/components/world-lab.component';
+import { WorldPreviewComponent } from '../../worlds/components/world-preview.component';
+import type { PreviewWorld, WorldAction } from '../../worlds/domain/worlds';
 import { DailyPuzzlesPage } from '../../daily-puzzles/pages/daily-puzzles.page';
 
 @Component({
   selector:'app-session-page',
-  imports:[DailyPuzzlesPage],
+  imports:[DailyPuzzlesPage, WorldHomeComponent, WorldLabComponent, WorldPreviewComponent],
   template: `
-    <main class="content">
+    <main class="content" [class.worlds-main]="view()==='home' && user()!==null">
       <header class="topbar"><span class="eyebrow">BB-NATOR · BERUFSBILDUNG</span><span class="environment">Firmenkonto</span></header>
       @if (checking()) {
         <p role="status">Sitzung wird geprüft …</p>
@@ -19,14 +23,21 @@ import { DailyPuzzlesPage } from '../../daily-puzzles/pages/daily-puzzles.page';
           <button type="button" [disabled]="busy()" (click)="logout()">Abmelden</button>
         </section>
         <p role="status" aria-live="polite">{{ notice() }}</p>
-        <nav class="task-actions" aria-label="Meine Bereiche">
+        <nav class="task-actions session-nav" aria-label="Meine Bereiche">
+          @if (access().mentor || access().learner) { <button type="button" (click)="select('home')" [attr.aria-pressed]="view()==='home'">⌂ Home</button> }
           @if (access().mentor) { <button type="button" (click)="select('mentor')" [attr.aria-pressed]="view()==='mentor'">Berufsbildner / Praxisbildner</button> }
           @if (access().learner) { <button type="button" (click)="select('learner')" [attr.aria-pressed]="view()==='learner'">Mein Lernen</button> }
           @if (access().mentor || access().learner) { <button type="button" (click)="select('games')" [attr.aria-pressed]="view()==='games'">Tagesrätsel</button> }
         </nav>
-        @if (view()==='games' && (access().mentor || access().learner)) {
+        @if (view()==='home' && (access().mentor || access().learner)) {
+          <app-world-home [displayName]="account.displayName" [mentor]="access().mentor" (action)="openWorld($event)" />
+        } @else if (view()==='lab' && (access().mentor || access().learner)) {
+          <app-world-lab (back)="select('home')" />
+        } @else if (view()==='preview' && (access().mentor || access().learner)) {
+          <app-world-preview [world]="preview()" (back)="select('home')" />
+        } @else if (view()==='games' && (access().mentor || access().learner)) {
           <p>Die Rätsel sind lokale Übungen. Auf gemeinsam genutzten Geräten kann der Browser-Übungsstand sichtbar bleiben.</p>
-          <app-daily-puzzles />
+          <app-daily-puzzles [initialGame]="game()" />
         } @else if (view()==='mentor' && access().mentor) {
           <section class="panel"><h2>Berufsbildner-Cockpit</h2><p>Deine Rolle ist bestätigt. Die geschützten Lernenden-, Aufgaben- und Kompetenzdaten sind noch nicht freigeschaltet.</p></section>
         } @else if (view()==='learner' && access().learner) {
@@ -55,7 +66,9 @@ export class SessionPage {
   readonly busy = signal(false);
   readonly checking = signal(true);
   readonly notice = signal('');
-  readonly view = signal<'mentor'|'learner'|'games'|'account'>('account');
+  readonly view = signal<'home'|'mentor'|'learner'|'games'|'lab'|'preview'|'account'>('account');
+  readonly game = signal<'git'|'sql'>('git');
+  readonly preview = signal<PreviewWorld>('ai');
   readonly access = computed(()=>roleView(this.user()?.roles ?? []));
 
   constructor() {
@@ -70,13 +83,25 @@ export class SessionPage {
   private setUser(user: SessionUser) {
     this.user.set(user);
     const roles = roleView(user.roles);
-    this.view.set(roles.mentor ? 'mentor' : roles.learner ? 'learner' : 'account');
+    this.view.set(roles.mentor || roles.learner ? 'home' : 'account');
   }
 
-  select(view: 'mentor'|'learner'|'games') {
+  select(view: 'home'|'mentor'|'learner'|'games'|'lab'|'preview') {
     const a = this.access();
     if ((view==='mentor' && a.mentor) || (view==='learner' && a.learner) ||
-        (view==='games' && (a.learner || a.mentor))) this.view.set(view);
+        (['home','games','lab','preview'].includes(view) && (a.learner || a.mentor))) this.view.set(view);
+  }
+
+  openWorld(action: WorldAction): void {
+    const a=this.access();
+    if (!a.mentor && !a.learner) return;
+    switch(action) {
+      case 'git': case 'sql': this.game.set(action); this.select('games'); break;
+      case 'missions': case 'learning': this.select(a.mentor?'mentor':'learner'); break;
+      case 'reviews': this.select(a.mentor?'mentor':'learner'); break;
+      case 'smtp': this.select('lab'); break;
+      case 'journal': case 'ai': this.preview.set(action); this.select('preview'); break;
+    }
   }
 
   login(event: Event, username: string, field: HTMLInputElement) {
