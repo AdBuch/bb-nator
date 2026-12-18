@@ -20,7 +20,7 @@ public class DemoSecurityConfiguration {
                 .requestMatchers(HttpMethod.GET, "/api/v1/system/status", "/actuator/health").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/demo/learners", "/api/v1/demo/tasks", "/api/v1/demo/plan").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/demo/tasks").permitAll()
-                .requestMatchers(HttpMethod.PATCH, "/api/v1/demo/tasks/*", "/api/v1/demo/tasks/*/mapping").permitAll()
+                .requestMatchers(HttpMethod.PATCH, "/api/v1/demo/tasks/*", "/api/v1/demo/tasks/*/mapping", "/api/v1/demo/projects/*/goals").permitAll()
                 .anyRequest().denyAll())
             .build();
     }
