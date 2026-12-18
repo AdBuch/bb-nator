@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { finalize } from 'rxjs';
+import { catchError, finalize, map, of } from 'rxjs';
 import { SessionApi } from '../infrastructure/session-api';
 import { roleView, SessionUser } from '../domain/session';
 import { DailyPuzzlesPage } from '../../daily-puzzles/pages/daily-puzzles.page';
@@ -98,9 +98,26 @@ export class SessionPage {
     if (this.busy()) return;
     this.busy.set(true);
     this.notice.set('');
-    this.api.logout().pipe(finalize(()=>this.busy.set(false))).subscribe({
-      next: () => { this.user.set(null); this.view.set('account'); this.notice.set('Abgemeldet.'); },
-      error: () => this.notice.set('Abmeldung nicht bestätigt. Bitte erneut versuchen; die Sitzung kann noch aktiv sein.')
+    this.api.logout().pipe(
+      map(() => 'logged-out' as const),
+      catchError((error: HttpErrorResponse) => {
+        if (error.status !== 401 && error.status !== 403) return of('unconfirmed' as const);
+        // A 403 may also be a CSRF failure. Only clear identity if /me confirms the session is gone.
+        return this.api.me().pipe(
+          map(() => 'unconfirmed' as const),
+          catchError((check: HttpErrorResponse) =>
+            of(check.status === 401 || check.status === 403 ? 'expired' as const : 'unconfirmed' as const))
+        );
+      }),
+      finalize(()=>this.busy.set(false))
+    ).subscribe(result => {
+      if (result === 'unconfirmed') {
+        this.notice.set('Abmeldung nicht bestätigt. Bitte erneut versuchen; die Sitzung kann noch aktiv sein.');
+      } else {
+        this.user.set(null);
+        this.view.set('account');
+        this.notice.set(result === 'expired' ? 'Sitzung bereits beendet.' : 'Abgemeldet.');
+      }
     });
   }
 }
