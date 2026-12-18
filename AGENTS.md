@@ -26,6 +26,9 @@ Follow [STEPS.md](STEPS.md): **plan → develop → independent review → test 
 ## Frontend design
 - Follow [BB-NATOR Worlds design and learning UX](docs/design/DESIGN.md): desktop-first, visual discovery, accessible work surfaces, action-first navigation and honest preview states. Do not copy existing proprietary UIs or equate activity with competence.
 
+## Education plan
+- Follow [Ausbildungs-Kompass and evidence mapping](docs/architecture/EDUCATION_PLAN.md): official reference vs full catalogue, source dimensions, learner/project coverage and explicit assessment separation.
+
 ## Architecture
 - Monorepo; modular monolith.
 - Java 21, Spring Boot, Maven, Angular, PostgreSQL, Flyway and Docker Compose.
