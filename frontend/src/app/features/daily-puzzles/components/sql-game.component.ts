@@ -96,7 +96,8 @@ export class SqlGameComponent {
   readonly hintCount = signal(0);
   readonly showSolution = signal(false);
   readonly expectedShape = signal('');
-  private expected: QueryResult | null = null;
+  /** Referenzergebnis, an das Rätsel gebunden, für das es berechnet wurde. */
+  private expected: { id: number; result: QueryResult } | null = null;
   readonly shownHints = computed(() => this.puzzle().hints.slice(0, this.hintCount()));
 
   constructor() {
@@ -137,16 +138,26 @@ export class SqlGameComponent {
       return;
     }
     const p = this.puzzle();
+    const answer = this.sql();
+    // Wechselt das Rätsel während der Ausführung, wird das Ergebnis verworfen (Codex-Review PR #15).
+    const stale = () => this.puzzle() !== p;
     try {
-      if (!this.expected) this.expected = await runReference(db, p);
-      const actual = await runAnswer(db, p, this.sql());
+      let expected = this.expected?.id === p.id ? this.expected.result : null;
+      if (!expected) {
+        expected = await runReference(db, p);
+        if (stale()) return;
+        this.expected = { id: p.id, result: expected };
+      }
+      const actual = await runAnswer(db, p, answer);
+      if (stale()) return;
       this.result.set(actual);
       this.tries.update(n => n + 1);
-      const cmp = compareResults(actual, this.expected, !!p.ordered);
+      const cmp = compareResults(actual, expected, !!p.ordered);
       this.message.set(cmp.message);
       if (cmp.equal && !this.solved()) { this.solved.set(true); this.solvedChange.emit(this.tries()); }
-      if (!cmp.equal) this.expectedShape.set(`${this.expected.columns.length} Spalte(n), ${this.expected.rows.length} Zeile(n)`);
+      if (!cmp.equal) this.expectedShape.set(`${expected.columns.length} Spalte(n), ${expected.rows.length} Zeile(n)`);
     } catch (e) {
+      if (stale()) return;
       this.tries.update(n => n + 1);
       this.result.set(null);
       this.error.set((e as Error).message);
