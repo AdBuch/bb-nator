@@ -41,6 +41,8 @@
             <select id="goal" #g (change)="goal.set(g.value)">
               @for (v of ['Java & Testing','REST & APIs','Git & Code Review','Docker & DevOps','Security','Eigenständigkeit'];track v) { <option [value]="v">{{ v }}</option> }
             </select>
+            <label for="planned-hours">Sollaufwand in Stunden (optional)</label>
+            <input id="planned-hours" #hours type="number" min="0.25" max="40" step="0.25" [value]="plannedHours()" (input)="plannedHours.set(hours.value)" placeholder="z. B. 3.5">
             <button type="submit" class="primary-button">+ Aufgabe zuweisen</button>
           </form>
         </section>
@@ -55,7 +57,7 @@
       </div>
       <section class="panel task-panel"><h2>Aufgaben & Reviews</h2>
         @for (task of tasks();track task.id) {
-          <article class="task-line"><div><strong>{{ task.title }}</strong><p>{{ name(task.learnerId) }} · {{ task.learningGoal }}</p><small>{{ task.status }} · Evidenz: {{ task.evidence }}</small></div>
+          <article class="task-line"><div><strong>{{ task.title }}</strong><p>{{ name(task.learnerId) }} · {{ task.learningGoal }}</p><small>{{ task.status }} · Evidenz: {{ task.evidence }} · Soll: {{ formatEffort(task.plannedMinutes) }}</small></div>
             <div class="task-actions">
               <button type="button" (click)="progress(task,'IN_PROGRESS','MISSING')">Starten</button>
               <button type="button" (click)="progress(task,'IN_REVIEW','SUBMITTED')">Review</button>
@@ -73,8 +75,18 @@
       <select id="learner" #selectLearner (change)="learnerId.set(selectLearner.value)">
         @for (l of learners();track l.id) { <option [value]="l.id" [selected]="learnerId()===l.id">{{ l.name }}</option> }
       </select>
+      <h2>Mein aktueller Lehrplan</h2>
+      <p>Semester {{ currentSemester() }} · Fiktiver betrieblicher Beispiel-Lehrpfad, keine offizielle BiVo-Zuordnung.</p>
+      @for (milestone of roadmap; track $index) {
+        <div class="milestone"><span class="dot" [class.active]="currentSemester()===$index+1" aria-hidden="true"></span><div>
+          <strong>{{ $index+1 }}. Semester · {{ milestone }}</strong>
+          @if (currentSemester()===$index+1) { <small>Aktuell</small> }
+        </div></div>
+      }
+      <h2>Meine Aufgaben</h2>
+      <p>Offener Sollaufwand: {{ formatEffort(openMinutes()) }} · {{ unestimatedOpen() }} offene Aufgaben ohne Schätzung. Keine Ist-Zeiterfassung.</p>
       @for (task of mine();track task.id) {
-        <article class="task-line"><div><strong>{{ task.title }}</strong><p>{{ task.learningGoal }} · {{ task.status }}</p></div>
+        <article class="task-line"><div><strong>{{ task.title }}</strong><p>{{ task.learningGoal }} · {{ task.status }} · Nachweis: {{ task.evidence }} · Soll: {{ formatEffort(task.plannedMinutes) }}</p></div>
           @if (task.status!=='DONE') { <button type="button" (click)="progress(task,'IN_REVIEW','SUBMITTED')">Zur Prüfung einreichen</button> }
         </article>
       } @empty { <p>Keine Lernaufgaben.</p> }
