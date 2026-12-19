@@ -1,0 +1,38 @@
+<section class="panel zh-plan" aria-label="Zürcher Modulplan">
+ <div class="panel-heading zh-heading"><div><span class="eyebrow">SCHULE & ÜK · ZÜRICH</span><h2>Deine Lernorte im Überblick</h2><p>Referenzplan Informatiker EFZ, Applikationsentwicklung (BiVo 2021). Ergänzt den betrieblichen Lehrpfad.</p></div><span class="zh-tag">24 Schulmodule · 7 ÜK-Referenzen</span></div>
+ <div class="zh-sources">
+  <div><strong>Berufsfachschule · {{schoolSource.publisher}}</strong><small>{{schoolSource.scope}} · {{schoolSource.version}}</small><a [href]="schoolSource.url" target="_blank" rel="noopener noreferrer">Original-Modulverteilung ↗</a></div>
+  <div><strong>ÜK · {{courseSource.publisher}}</strong><small>{{courseSource.scope}} · {{courseSource.version}}</small><a [href]="courseSource.url" target="_blank" rel="noopener noreferrer">Original-Kursübersicht ↗</a></div>
+ </div>
+ <p class="zh-warning">Planungsreferenz, keine individuelle Zuteilung. ÜK-Auswahl, heutiger Standardweg und Termine müssen bestätigt werden. Auch ein früheres Semester ist kein Kompetenznachweis.</p>
+ <div class="zh-controls" aria-label="Lehrjahr filtern">
+  <button type="button" [attr.aria-pressed]="effectiveYear()==='all'" (click)="selectedYear.set('all')">Alle Jahre</button>
+  @for(year of years;track year){<button type="button" [attr.aria-pressed]="effectiveYear()===year" (click)="selectedYear.set(year)">{{year}}. Lehrjahr @if(currentYear()===year){· Profil}</button>}
+ </div>
+ <div class="zh-years">
+ @for(year of visibleYears();track year){
+  <article class="zh-year" [class.zh-current]="currentYear()===year">
+   <h3>{{year}}. Lehrjahr @if(currentYear()===year){<span class="zh-tag">Aktueller Profilkontext</span>}</h3>
+   <div class="zh-semesters">
+   @for(s of semesters(year);track s){
+    <section class="zh-semester" [class.zh-current-sem]="semester()===s" [attr.aria-current]="semester()===s?'step':null">
+     <h4>Semester {{s}}</h4>
+     @for(m of school(s);track m.code){<div class="zh-module"><strong>M{{m.code}}</strong><span>{{m.label}}</span></div>}
+     @empty{<p>Semesterzuordnung nicht verifiziert – siehe Jahresmodule.</p>}
+    </section>
+   }
+   </div>
+   @if(withoutSemester(year).length){
+    <section class="zh-unallocated"><h4>Jahresmodule · Semester 5/6 offen</h4>
+     @for(m of withoutSemester(year);track m.code){<div class="zh-module"><strong>M{{m.code}}</strong><span>{{m.label}}</span></div>}
+    </section>
+   }
+   <section class="zh-course"><h4>ÜK-Referenzen · {{courseSource.version}}</h4>
+    @for(m of courses(year);track m.code){<div class="zh-module"><strong>M{{m.code}}</strong><span>{{m.label}}</span><small>{{m.days}} Tage</small></div>}
+    @empty{<p>Keine Module für dieses Jahr in dieser Referenz.</p>}
+   </section>
+  </article>
+ }
+ </div>
+ <p class="zh-foot">Kurze Navigationslabels. Vollständige Modulbeschreibungen, Allgemeinbildung, individuelle Kursbuchungen, Zeugnisse und fachlich geprüfte Leistungsziel-Verknüpfungen sind nicht Bestandteil dieser Referenzansicht.</p>
+</section>
