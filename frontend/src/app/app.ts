@@ -1,5 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { EducationPlanPage } from './features/education-plan/pages/education-plan.page';
+import { projects } from './features/education-plan/domain/education-plan';
 import { WorldHomeComponent } from './features/worlds/components/world-home.component';
 import { WorldLabComponent } from './features/worlds/components/world-lab.component';
 import { WorldPreviewComponent } from './features/worlds/components/world-preview.component';
@@ -9,14 +11,14 @@ import { DailyPuzzlesPage } from './features/daily-puzzles/pages/daily-puzzles.p
 
 import { demoRoadmap, formatEffort, toPlannedMinutes } from './features/demo-planning/domain/planning';
 
-type View = 'home' | 'mentor' | 'learner' | 'raetsel' | 'lab' | 'preview' | 'admin';
+type View = 'home' | 'mentor' | 'learner' | 'raetsel' | 'lab' | 'preview' | 'plan' | 'admin';
 type Progress = 'ASSIGNED' | 'IN_PROGRESS' | 'IN_REVIEW' | 'DONE';
 type Evidence = 'MISSING' | 'SUBMITTED' | 'VERIFIED';
 interface Learner { id: string; name: string; semester: number; }
-interface Task { id: string; learnerId: string; title: string; learningGoal: string; status: Progress; evidence: Evidence; plannedMinutes: number | null; }
+interface Task { id: string; learnerId: string; title: string; learningGoal: string; status: Progress; evidence: Evidence; plannedMinutes: number | null; projectKey:string|null; goalCodes:string[]; }
 interface UpdateStatus { current: string; latest: string; updateAvailable: boolean; message: string; }
 
-@Component({ selector: 'app-root', imports: [DailyPuzzlesPage, SessionPage, WorldHomeComponent, WorldLabComponent, WorldPreviewComponent], templateUrl: './app.html' })
+@Component({ selector: 'app-root', imports: [DailyPuzzlesPage, SessionPage, WorldHomeComponent, WorldLabComponent, WorldPreviewComponent, EducationPlanPage], templateUrl: './app.html' })
 export class App {
   private readonly http = inject(HttpClient);
   readonly view = signal<View>('home');
@@ -30,6 +32,8 @@ export class App {
   readonly learnerId = signal('');
   readonly title = signal('');
   readonly plannedHours = signal('');
+  readonly projectKey=signal('');
+  readonly projects=projects;
   readonly roadmap = demoRoadmap;
   readonly formatEffort = formatEffort;
   readonly goal = signal('Java & Testing');
@@ -42,7 +46,8 @@ export class App {
   openWorld(action: WorldAction): void {
     switch(action) {
       case 'git': case 'sql': this.game.set(action); this.select('raetsel'); break;
-      case 'missions': case 'learning': this.select('learner'); break;
+      case 'missions': this.select('learner'); break;
+      case 'learning': this.select('plan'); break;
       case 'reviews': this.select('mentor'); break;
       case 'smtp': this.select('lab'); break;
       case 'ai': case 'journal': this.preview.set(action); this.select('preview'); break;
@@ -81,7 +86,7 @@ export class App {
     let plannedMinutes: number | null;
     try { plannedMinutes = toPlannedMinutes(this.plannedHours()); }
     catch { this.notice.set('Bitte 0.25 bis 40 Stunden in Viertelstunden angeben.'); return; }
-    this.http.post('/api/v1/demo/tasks', { learnerId:this.learnerId(),title:this.title().trim(),learningGoal:this.goal(),plannedMinutes })
+    this.http.post('/api/v1/demo/tasks', { learnerId:this.learnerId(),title:this.title().trim(),learningGoal:this.goal(),plannedMinutes,projectKey:this.projectKey()||null })
       .subscribe({next:()=>{this.notice.set('Aufgabe gespeichert.');this.title.set('');this.plannedHours.set('');this.reload();},error:()=>this.notice.set('Speichern fehlgeschlagen.')});
   }
   progress(task: Task, status: Progress, evidence: Evidence): void {

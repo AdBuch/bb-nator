@@ -17,5 +17,6 @@ public class DemoTaskEntity {
     @Column(nullable = false) public String status;
     @Column(nullable = false) public String evidence;
     @Column(name = "planned_minutes") public Integer plannedMinutes;
+    @Column(name = "project_key") public String projectKey;
     public DemoTaskEntity() {}
 }

@@ -4,7 +4,7 @@
       <h1>Grüezi{{ displayName() ? ', ' + displayName() : '' }}! <span aria-hidden="true">✳</span></h1>
       <p>Heute ist ein guter Tag, etwas Neues zu bauen.</p>
     </div>
-    <span class="world-chip">{{ demo() ? 'Synthetische Vorschau' : 'Firmenkonto' }}</span>
+    <div class="world-actions"><button type="button" class="world-primary" (click)="go('learning')">◎ Ausbildungs-Kompass</button><span class="world-chip">{{ demo() ? 'Synthetische Vorschau' : 'Firmenkonto' }}</span></div>
   </header>
   <div class="world-top">
     <article class="world-hero world-image">
