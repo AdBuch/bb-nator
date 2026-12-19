@@ -122,6 +122,7 @@ class LdapSignInIntegrationTest {
         assertThat(result.getResponse().getStatus()).isEqualTo(200);
         MockHttpSession session=(MockHttpSession) result.getRequest().getSession(false);
         mvc.perform(get("/api/v1/demo/plan").session(session)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/demo/learners/00000000-0000-4000-8000-000000000001/perspectives").session(session)).andExpect(status().isForbidden());
         mvc.perform(get("/api/v1/demo/activity").param("day","2026-12-18").session(session)).andExpect(status().isForbidden());
     }
 

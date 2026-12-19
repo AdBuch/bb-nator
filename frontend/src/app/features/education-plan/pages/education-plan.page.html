@@ -120,11 +120,4 @@
     }
   </section>
 } @else { <p role="status">Kompetenzreferenzen werden geladen …</p> }
-<section class="panel plan-perspectives"><h2>Weitere Perspektiven</h2><div class="plan-perspective-grid">
-  <article><strong>Betrieb</strong><p>Eigene Technologien und Projektziele · geplant</p></article>
-  <article><strong>Berufsbildner-Vision</strong><p>Eigenständigkeit, Qualität, AI-Kompetenz · geplant</p></article>
-  <article><strong>Lernenden-Vision</strong><p>Interessen und persönliche Ziele · geplant</p></article>
-  <article><strong>Betrieblicher Lehrpfad</strong><p>Semester, Meilensteine und Lernaufgaben · Demo</p></article>
-  <article><strong>üK & Kalender</strong><p>Termine und Nachweise · noch nicht erfasst</p></article>
-  <article><strong>Schule & Zeugnisse</strong><p>Geschützte Leistungsdaten · noch nicht erfasst</p></article>
-</div></section>
+@if(plan()){<app-perspectives [learnerId]="learner()" [referenceGoals]="referenceGoals()" />}
