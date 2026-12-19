@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { areas, projects, linkedCount, summarize, type Plan, type PlanLearner, type MappedTask } from '../domain/education-plan';
+import { areas, projects, linkedCount, summarize, areaSummaries, learnerMatrix, type Plan, type PlanLearner, type MappedTask } from '../domain/education-plan';
+
+import { demoRoadmap } from '../../demo-planning/domain/planning';
 
 @Component({
  selector:'app-education-plan', changeDetection:ChangeDetectionStrategy.OnPush,
@@ -16,6 +18,13 @@ export class EducationPlanPage {
  readonly learner=signal('');
  readonly project=signal('');
  readonly gapsOnly=signal(false);
+ readonly selectedArea=signal('');
+ readonly selectedGoal=signal('');
+ readonly matrixVisible=signal(false);
+ readonly roadmap=demoRoadmap;
+ readonly selectedLearner=computed(()=>this.learners().find(l=>l.id===this.learner()));
+ readonly worlds=computed(()=>areaSummaries(this.plan()?.coverage??[]));
+ readonly matrix=computed(()=>learnerMatrix(this.plan()?.coverage.map(r=>r.goal)??[],this.learners(),this.tasks(),this.project()));
  readonly activeTask=signal<MappedTask|null>(null);
  readonly editingProject=signal('');
  readonly draftProjectCodes=signal<string[]>([]);
@@ -29,7 +38,7 @@ export class EducationPlanPage {
  readonly projects=projects;
  readonly linkedCount=linkedCount;
  readonly summary=computed(()=>summarize(this.plan()?.coverage??[]));
- readonly filteredTasks=computed(()=>this.tasks().filter(t=>(!this.learner()||t.learnerId===this.learner())&&(!this.project()||t.projectKey===this.project())));
+ readonly filteredTasks=computed(()=>this.tasks().filter(t=>(!this.learner()||t.learnerId===this.learner())&&(!this.project()||t.projectKey===this.project())&&(!this.selectedGoal()||t.goalCodes.includes(this.selectedGoal()))));
  constructor(){
    effect(()=>{this.learner.set(this.initialLearner());});
    effect(onCleanup=>{
@@ -44,7 +53,12 @@ export class EducationPlanPage {
      onCleanup(()=>sub.unsubscribe());
    });
  }
- rows(area:string){return this.plan()?.coverage.filter(r=>r.goal.area===area && (!this.gapsOnly()||linkedCount(r)===0))??[];}
+ selectLearner(id:string){this.learner.set(id);this.clearDrilldown();}
+ selectProject(key:string){this.project.set(key);this.clearDrilldown();}
+ clearDrilldown(){this.selectedGoal.set('');this.activeTask.set(null);this.editingProject.set('');this.saveError.set('');}
+ selectArea(code:string){if(this.saving())return;this.activeTask.set(null);this.selectedArea.set(this.selectedArea()===code?'':code);this.selectedGoal.set('');}
+ drillDown(learnerId:string,area:string,goal:string){if(this.saving())return;this.learner.set(learnerId);this.clearDrilldown();this.selectedArea.set(area);this.selectedGoal.set(goal);this.gapsOnly.set(false);this.matrixVisible.set(false);}
+ rows(area:string){return this.plan()?.coverage.filter(r=>r.goal.area===area && (!this.selectedGoal()||r.goal.code===this.selectedGoal()) && (!this.gapsOnly()||linkedCount(r)===0))??[];}
  learnerName(id:string){return this.learners().find(l=>l.id===id)?.name??'Unbekannt';}
  projectName(key:string|null){return projects.find(p=>p.key===key)?.name??'Kein Projekt';}
  beginProject(){const project=this.project();const data=this.plan();if(!project||!data)return;this.activeTask.set(null);this.editingProject.set(project);this.draftProjectCodes.set([...data.projectGoalCodes]);this.saveError.set('');}
