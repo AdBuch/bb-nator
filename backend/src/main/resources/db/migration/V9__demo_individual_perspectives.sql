@@ -1,5 +1,5 @@
 -- Synthetic planning only. No grades, attendance, personal records or actual course results.
-ALTER TABLE demo_learner ADD CONSTRAINT demo_learner_id_tenant_unique UNIQUE(id,tenant_id);
+-- Reuse the learner/tenant unique constraint from V7.
 CREATE TABLE demo_plan_goal (
     id UUID PRIMARY KEY,
     tenant_id TEXT NOT NULL,
