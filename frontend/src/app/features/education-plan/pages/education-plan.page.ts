@@ -12,6 +12,7 @@ export class EducationPlanPage {
  private readonly http=inject(HttpClient);
  readonly learners=input.required<readonly PlanLearner[]>();
  readonly tasks=input.required<readonly MappedTask[]>();
+ readonly taskLoad=input.required<'loading'|'ready'|'error'>();
  readonly initialLearner=input('');
  readonly changed=output<void>();
  readonly plan=signal<Plan|null>(null);

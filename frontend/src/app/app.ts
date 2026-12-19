@@ -27,6 +27,8 @@ export class App {
   readonly preview = signal<PreviewWorld>('ai');
   readonly learners = signal<Learner[]>([]);
   readonly tasks = signal<Task[]>([]);
+  readonly taskLoad = signal<'loading'|'ready'|'error'>('loading');
+  private reloadSequence=0;
   readonly mode = signal<'loading'|'demo'|'session'|'unavailable'>('loading');
   readonly demoEnabled = signal(false);
   readonly notice = signal('');
@@ -59,15 +61,23 @@ export class App {
   openTasks(): number { return this.mine().filter(t=>t.status!=='DONE').length; }
   reviewTasks(): number { return this.mine().filter(t=>t.status==='IN_REVIEW').length; }
   reload(): void {
+    const sequence=++this.reloadSequence;
+    this.taskLoad.set('loading');
     this.http.get<Learner[]>('/api/v1/demo/learners').subscribe({
       next: x => {
+        if(sequence!==this.reloadSequence)return;
         this.learners.set(x);
         this.demoEnabled.set(true);
         this.mode.set('demo');
         if(!this.learnerId() && x.length) this.learnerId.set(x[0].id);
-        this.http.get<Task[]>('/api/v1/demo/tasks').subscribe({next: x => this.tasks.set(x), error: () => this.tasks.set([])});
+        this.http.get<Task[]>('/api/v1/demo/tasks').subscribe({
+          next: x => {if(sequence===this.reloadSequence){this.tasks.set(x);this.taskLoad.set('ready');}},
+          error: () => {if(sequence===this.reloadSequence){this.tasks.set([]);this.taskLoad.set('error');}}
+        });
       },
       error: e => {
+        if(sequence!==this.reloadSequence)return;
+        this.taskLoad.set('error');
         this.demoEnabled.set(false);
         this.learners.set([]);
         this.tasks.set([]);

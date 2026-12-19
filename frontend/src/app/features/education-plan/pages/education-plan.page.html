@@ -46,6 +46,7 @@
       <button class="primary-button" type="button" [attr.aria-expanded]="matrixVisible()" (click)="matrixVisible.set(!matrixVisible())">{{matrixVisible()?'Matrix schliessen':'Matrix öffnen'}}</button>
     </div>
     @if(matrixVisible()){
+      @if(taskLoad()==='ready'){
       <p class="matrix-legend"><span class="cell-gap">0 · keine Zuordnung</span><span class="cell-linked">Aufgabenlink</span><span class="cell-verified">Geprüfter Aufgabennachweis</span> Keine Kompetenzbewertung. Zelle wählen für persönliche Aufgaben.</p>
       <div class="matrix-scroll" tabindex="0" aria-label="Horizontal scrollbare Kompetenzmatrix">
         <table class="coverage-matrix"><thead><tr><th scope="col">Referenz</th>@for(person of learners();track person.id){<th scope="col">{{person.name}}<small>Semester {{person.semester}}</small></th>}</tr></thead>
@@ -55,6 +56,8 @@
           </tr>}</tbody>
         </table>
       </div>
+      } @else if(taskLoad()==='error'){<p role="alert">Aufgabendaten nicht verfügbar. Keine Aussage zur Aufgabenabdeckung im Team möglich.</p><button type="button" class="primary-button" (click)="changed.emit()">Erneut laden</button>}
+      @else {<p role="status">Aufgabendaten werden geladen …</p>}
     }
   </section>
   <p class="plan-note">Anzahl unterschiedlicher Referenzcodes, nicht Ausbildungsfortschritt oder bestätigte Kompetenz. Ein fehlender Link bedeutet keine Aussage über tatsächliches Vorwissen.</p>
@@ -93,10 +96,13 @@
     <div class="panel-heading"><h2>Projekte und Aufgaben zuordnen</h2></div>
     @if(selectedGoal()){<p>Ausgewählte Referenz: <strong>{{selectedGoal()}}</strong> · <button type="button" class="link-button" [disabled]="saving()" (click)="selectedGoal.set('');activeTask.set(null)">Alle Aufgaben anzeigen</button></p>}
     <p>Wähle eine vorhandene Demo-Aufgabe. Eine Aufgabe kann mehrere Referenzen abdecken. Die Projektziele sind Planung; erst verknüpfte Aufgaben liefern Aufgabenabdeckung.</p>
+    @if(taskLoad()==='ready'){
     @for(task of filteredTasks();track task.id){
       <article class="task-line"><div><strong>{{task.title}}</strong><p>{{learnerName(task.learnerId)}} · {{projectName(task.projectKey)}} · {{task.goalCodes.join(', ') || 'Nicht zugeordnet'}}</p></div><button type="button" (click)="begin(task)" [disabled]="saving()">Zuordnung bearbeiten</button></article>
     } @empty {<p>Keine verknüpften Aufgaben für diese Auswahl. Passe den Filter an oder lege im Berufsbildner-Cockpit eine Aufgabe an.</p>}
-    @if(activeTask();as task){
+    } @else if(taskLoad()==='error'){<p role="alert">Aufgaben konnten nicht geladen werden.</p><button type="button" class="link-button" (click)="changed.emit()">Erneut laden</button>}
+    @else {<p role="status">Aufgaben werden geladen …</p>}
+    @if(taskLoad()==='ready' ? activeTask() : null;as task){
       <section class="plan-editor" aria-label="Zuordnung bearbeiten">
         <h3>{{task.title}}</h3>
         <label for="mapping-project">Projekt</label>
