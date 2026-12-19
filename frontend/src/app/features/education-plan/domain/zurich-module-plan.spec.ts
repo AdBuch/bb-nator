@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {zurichSchoolModules,zurichCourseModules,learningYear,modulesForSemester,modulesForYear,unallocatedModules,coursesForYear,zurichSchoolSource,zurichCourseSource} from './zurich-module-plan';
+import {zurichSchoolModules,zurichCourseModules,learningYear,modulesForSemester,modulesForYear,coursesForYear,zurichSchoolSource,zurichCourseSource} from './zurich-module-plan';
 describe('Zürich reference plan',()=>{
  it('preserves 24 distinct school IDs and seven distinct historical course IDs',()=>{
   expect(zurichSchoolModules).toHaveLength(24);
@@ -13,16 +13,17 @@ describe('Zürich reference plan',()=>{
   expect(modulesForSemester(4).map(m=>m.code)).toEqual(['347','254','165','114']);
   expect(modulesForSemester(1).map(m=>m.code)).toEqual(['162','431','231','319']);
  });
- it('never invents a semester for the four year-three modules',()=>{
+ it('matches the visually checked TBZ third-year rows',()=>{
   expect(modulesForYear(3)).toHaveLength(4);
-  expect(unallocatedModules(3).map(m=>m.code)).toEqual(['183','323','450','306']);
-  expect(modulesForSemester(5)).toEqual([]);
-  expect(modulesForSemester(6)).toEqual([]);
+  expect(modulesForSemester(5).map(m=>m.code)).toEqual(['450','306']);
+  expect(modulesForSemester(6).map(m=>m.code)).toEqual(['183','323']);
  });
- it('keeps historical course context at year granularity',()=>{
+ it('keeps historical course years and separate non-binding semester suggestions',()=>{
   expect(coursesForYear(1).map(m=>m.code)).toEqual(['187','106']);
   expect(coursesForYear(2).map(m=>m.code)).toEqual(['294','295','210']);
   expect(coursesForYear(4)).toEqual([]);
+  expect(coursesForYear(2).map(m=>m.suggestedSemester)).toEqual([4,3,3]);
+  for(const m of zurichCourseModules)expect(learningYear(m.suggestedSemester)).toBe(m.year);
   expect(zurichSchoolSource.id).not.toBe(zurichCourseSource.id);
   expect(zurichCourseSource.version).toBe('Kursjahr 2024/25');
  });

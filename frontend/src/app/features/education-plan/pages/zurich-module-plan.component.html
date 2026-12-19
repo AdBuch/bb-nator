@@ -4,7 +4,7 @@
   <div><strong>Berufsfachschule · {{schoolSource.publisher}}</strong><small>{{schoolSource.scope}} · {{schoolSource.version}}</small><a [href]="schoolSource.url" target="_blank" rel="noopener noreferrer">Original-Modulverteilung ↗</a></div>
   <div><strong>ÜK · {{courseSource.publisher}}</strong><small>{{courseSource.scope}} · {{courseSource.version}}</small><a [href]="courseSource.url" target="_blank" rel="noopener noreferrer">Original-Kursübersicht ↗</a></div>
  </div>
- <p class="zh-warning">Planungsreferenz, keine individuelle Zuteilung. ÜK-Auswahl, heutiger Standardweg und Termine müssen bestätigt werden. Auch ein früheres Semester ist kein Kompetenznachweis.</p>
+ <p class="zh-warning">Planungsreferenz, keine individuelle Zuteilung. ÜK-Auswahl, heutiger Standardweg und Termine müssen bestätigt werden. TBZ-Semestervorschläge für ÜK sind unverbindlich (Reihenfolge offen). Auch ein früheres Semester ist kein Kompetenznachweis.</p>
  <div class="zh-controls" aria-label="Lehrjahr filtern">
   <button type="button" [attr.aria-pressed]="effectiveYear()==='all'" (click)="selectedYear.set('all')">Alle Jahre</button>
   @for(year of years;track year){<button type="button" [attr.aria-pressed]="effectiveYear()===year" (click)="selectedYear.set(year)">{{year}}. Lehrjahr @if(currentYear()===year){· Profil}</button>}
@@ -18,18 +18,13 @@
     <section class="zh-semester" [class.zh-current-sem]="semester()===s" [attr.aria-current]="semester()===s?'step':null">
      <h4>Semester {{s}}</h4>
      @for(m of school(s);track m.code){<div class="zh-module"><strong>M{{m.code}}</strong><span>{{m.label}}</span></div>}
-     @empty{<p>Semesterzuordnung nicht verifiziert – siehe Jahresmodule.</p>}
     </section>
    }
    </div>
-   @if(withoutSemester(year).length){
-    <section class="zh-unallocated"><h4>Jahresmodule · Semester 5/6 offen</h4>
-     @for(m of withoutSemester(year);track m.code){<div class="zh-module"><strong>M{{m.code}}</strong><span>{{m.label}}</span></div>}
-    </section>
-   }
    <section class="zh-course"><h4>ÜK-Referenzen · {{courseSource.version}}</h4>
-    @for(m of courses(year);track m.code){<div class="zh-module"><strong>M{{m.code}}</strong><span>{{m.label}}</span><small>{{m.days}} Tage</small></div>}
+    @for(m of courses(year);track m.code){<div class="zh-module"><strong>M{{m.code}}</strong><span>{{m.label}}</span><small>{{m.days}} Tage · Sem. {{m.suggestedSemester}}*</small></div>}
     @empty{<p>Keine Module für dieses Jahr in dieser Referenz.</p>}
+   @if(courses(year).length){<p>* TBZ-Orientierung, Reihenfolge offen.</p>}
    </section>
   </article>
  }

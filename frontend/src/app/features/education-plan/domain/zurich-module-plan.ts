@@ -1,7 +1,7 @@
 /** Public reference IDs and short original navigation labels, not assignments or verified competence. */
 export const zurichSchoolSource = {
  id:'tbz-app2021-from-2023-2023-03-27', publisher:'Technische Berufsschule Zürich (TBZ)', version:'27.03.2023',
- scope:'Klassen mit Beginn ab August 2023', url:'https://tbz.ch/wp-content/uploads/modulverteilung-tbz-ap-ab2023-bivo21.pdf', checkedOn:'2026-12-19'
+ scope:'Klassen mit Beginn ab August 2023', url:'https://tbz.ch/wp-content/uploads/Modulverteilung-InformatikerIn-EFZ-Fachrichtung-Applikationsentwicklung-ab-2023.pdf', checkedOn:'2026-12-19'
 } as const;
 export const zurichCourseSource = {
  id:'zli-app2021-standard-2024-25', publisher:'Zürcher Lehrbetriebsverband ICT (ZLI)', version:'Kursjahr 2024/25',
@@ -9,8 +9,8 @@ export const zurichCourseSource = {
 } as const;
 export type TrainingYear=1|2|3|4;
 export type Semester=1|2|3|4|5|6|7|8;
-export interface SchoolModule {code:string;label:string;year:TrainingYear;semester:Semester|null;}
-export interface CourseModule {code:string;label:string;year:TrainingYear;days:number;}
+export interface SchoolModule {code:string;label:string;year:TrainingYear;semester:Semester;}
+export interface CourseModule {code:string;label:string;year:TrainingYear;days:number;suggestedSemester:Semester;}
 function school(semester:Semester,entries:readonly (readonly [string,string])[]):SchoolModule[]{
  return entries.map(([code,label])=>({code,label,semester,year:Math.ceil(semester/2) as TrainingYear}));
 }
@@ -19,22 +19,20 @@ export const zurichSchoolModules:readonly SchoolModule[]=[
  ...school(2,[['164','Datenbankaufbau'],['293','Web-Publishing'],['117','IT- und Netzaufbau'],['122','Scripting']]),
  ...school(3,[['346','Cloud-Konzeption'],['426','Agile Entwicklung'],['320','Objektorientierung'],['322','UI-Entwicklung']]),
  ...school(4,[['347','Container'],['254','Geschäftsprozesse'],['165','NoSQL'],['114','Codierung und Kryptografie']]),
- {code:'183',label:'App-Sicherheit',year:3,semester:null},
- {code:'323',label:'Funktionale Programmierung',year:3,semester:null},
- {code:'450',label:'Softwaretests',year:3,semester:null},
- {code:'306',label:'Kleinprojekt im Betrieb',year:3,semester:null},
+ ...school(5,[['450','Softwaretests'],['306','Kleinprojekt im Betrieb']]),
+ ...school(6,[['183','App-Sicherheit'],['323','Funktionale Programmierung']]),
  ...school(7,[['321','Verteilte Software'],['324','DevOps-Werkzeuge']]),
  ...school(8,[['241','Innovationsprojekt starten'],['245','Innovationsprojekt umsetzen']])
 ];
-// Historical standard-path candidates, not dates or confirmed bookings. No mandatory/elective inference from unseen PDF colours.
+// Historical standard-path candidates; semester placement is TBZ's suggested reference, order is explicitly open, never dates or bookings.
 export const zurichCourseModules:readonly CourseModule[]=[
- {code:'187',label:'Arbeitsplatz und OS',year:1,days:5},
- {code:'106',label:'Datenbankpraxis',year:1,days:5},
- {code:'294',label:'Web-Frontend',year:2,days:5},
- {code:'295',label:'App-Backend',year:2,days:5},
- {code:'210',label:'Public Cloud',year:2,days:5},
- {code:'335',label:'Mobile Apps',year:3,days:5},
- {code:'223',label:'Mehrbenutzer-Anwendungen',year:3,days:5}
+ {code:'187',label:'Arbeitsplatz und OS',year:1,days:5,suggestedSemester:2},
+ {code:'106',label:'Datenbankpraxis',year:1,days:5,suggestedSemester:2},
+ {code:'294',label:'Web-Frontend',year:2,days:5,suggestedSemester:4},
+ {code:'295',label:'App-Backend',year:2,days:5,suggestedSemester:3},
+ {code:'210',label:'Public Cloud',year:2,days:5,suggestedSemester:3},
+ {code:'335',label:'Mobile Apps',year:3,days:5,suggestedSemester:5},
+ {code:'223',label:'Mehrbenutzer-Anwendungen',year:3,days:5,suggestedSemester:6}
 ];
 export const trainingYears:readonly TrainingYear[]=[1,2,3,4];
 export function learningYear(semester:number|null):TrainingYear|null{
@@ -42,5 +40,4 @@ export function learningYear(semester:number|null):TrainingYear|null{
 }
 export function modulesForYear(year:TrainingYear){return zurichSchoolModules.filter(m=>m.year===year);}
 export function modulesForSemester(semester:Semester){return zurichSchoolModules.filter(m=>m.semester===semester);}
-export function unallocatedModules(year:TrainingYear){return modulesForYear(year).filter(m=>m.semester===null);}
 export function coursesForYear(year:TrainingYear){return zurichCourseModules.filter(m=>m.year===year);}
