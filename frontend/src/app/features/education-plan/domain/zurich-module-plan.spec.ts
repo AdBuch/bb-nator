@@ -1,33 +1,37 @@
 import {describe,it,expect} from 'vitest';
-import {zurichSchoolModules,zurichCourseModules,learningYear,modulesForSemester,modulesForYear,coursesForYear,zurichSchoolSource,zurichCourseSource} from './zurich-module-plan';
-describe('Zürich reference plan',()=>{
- it('preserves 24 distinct school IDs and seven distinct historical course IDs',()=>{
-  expect(zurichSchoolModules).toHaveLength(24);
-  expect(new Set(zurichSchoolModules.map(m=>m.code)).size).toBe(24);
-  expect(zurichCourseModules).toHaveLength(7);
-  expect(new Set(zurichCourseModules.map(m=>m.code)).size).toBe(7);
-  expect(zurichCourseModules.reduce((s,m)=>s+m.days,0)).toBe(35);
+import {bbwSchoolSource,bbwCohorts,bbwCourseModules,learningYear,schoolModules,coursesForYear,trainingYears} from './zurich-module-plan';
+describe('BBW Winterthur cohort reference',()=>{
+ it('keeps all four source versions and 24 unique school modules per cohort',()=>{
+  expect(bbwCohorts.map(c=>[c.start,c.version,c.page])).toEqual([[2023,4,1],[2024,3,2],[2025,2,3],[2026,1,4]]);
+  expect(bbwSchoolSource.versionDate).toBe('28.04.2026');
+  for(const cohort of bbwCohorts){
+   const modules=trainingYears.flatMap(y=>schoolModules(cohort,y));
+   expect(modules).toHaveLength(24);
+   expect(new Set(modules.map(m=>m.code)).size).toBe(24);
+   expect(modules.every(m=>m.label&&!('semester' in m))).toBe(true);
+  }
  });
- it('uses the TBZ 2023 allocation including the documented 165/346 swap',()=>{
-  expect(modulesForSemester(3).map(m=>m.code)).toEqual(['346','426','320','322']);
-  expect(modulesForSemester(4).map(m=>m.code)).toEqual(['347','254','165','114']);
-  expect(modulesForSemester(1).map(m=>m.code)).toEqual(['162','431','231','319']);
+ it('reflects the BBW and not TBZ year allocation',()=>{
+  for(const cohort of bbwCohorts){
+   expect(schoolModules(cohort,1).map(m=>m.code)).toContain('114');
+   expect(schoolModules(cohort,2).map(m=>m.code)).toContain('122');
+   expect(schoolModules(cohort,3).map(m=>m.code)).toEqual(['306','241','183','323']);
+   expect(schoolModules(cohort,4).map(m=>m.code)).toEqual(['450','245','321','324']);
+  }
  });
- it('matches the visually checked TBZ third-year rows',()=>{
-  expect(modulesForYear(3)).toHaveLength(4);
-  expect(modulesForSemester(5).map(m=>m.code)).toEqual(['450','306']);
-  expect(modulesForSemester(6).map(m=>m.code)).toEqual(['183','323']);
+ it('keeps the 2024 and 2026 first-year graphic groupings separate',()=>{
+  expect(schoolModules(bbwCohorts[1],1).map(m=>m.code)).toEqual(['162','117','231','319','164','114','431','293']);
+  expect(schoolModules(bbwCohorts[3],1).map(m=>m.code)).toEqual(['117','162','231','293','114','164','431','319']);
  });
- it('keeps historical course years and separate non-binding semester suggestions',()=>{
+ it('shows exactly seven course references by year but no exact semester or booking',()=>{
+  expect(new Set(bbwCourseModules.map(m=>m.code)).size).toBe(7);
   expect(coursesForYear(1).map(m=>m.code)).toEqual(['187','106']);
-  expect(coursesForYear(2).map(m=>m.code)).toEqual(['294','295','210']);
+  expect(coursesForYear(2).map(m=>m.code)).toEqual(['294','210','295']);
+  expect(coursesForYear(3).map(m=>m.code)).toEqual(['223','335']);
   expect(coursesForYear(4)).toEqual([]);
-  expect(coursesForYear(2).map(m=>m.suggestedSemester)).toEqual([4,3,3]);
-  for(const m of zurichCourseModules)expect(learningYear(m.suggestedSemester)).toBe(m.year);
-  expect(zurichSchoolSource.id).not.toBe(zurichCourseSource.id);
-  expect(zurichCourseSource.version).toBe('Kursjahr 2024/25');
+  expect(bbwCourseModules.every(m=>!('semester' in m)&&!('suggestedSemester' in m))).toBe(true);
  });
- it('derives context only for a valid semester',()=>{
+ it('derives year context only from a valid semester',()=>{
   expect([1,2,3,4,5,6,7,8].map(learningYear)).toEqual([1,1,2,2,3,3,4,4]);
   for(const s of [null,0,9,1.5,NaN])expect(learningYear(s)).toBeNull();
  });

@@ -1,10 +1,15 @@
-<section class="panel zh-plan" aria-label="Zürcher Modulplan">
- <div class="panel-heading zh-heading"><div><span class="eyebrow">SCHULE & ÜK · ZÜRICH</span><h2>Deine Lernorte im Überblick</h2><p>Referenzplan Informatiker EFZ, Applikationsentwicklung (BiVo 2021). Ergänzt den betrieblichen Lehrpfad.</p></div><span class="zh-tag">24 Schulmodule · 7 ÜK-Referenzen</span></div>
+<section class="panel zh-plan" aria-label="BBW Winterthur Modulplan">
+ <div class="panel-heading zh-heading"><div><span class="eyebrow">SCHULE & ÜK · BBW WINTERTHUR</span><h2>Deine Lernorte im Überblick</h2><p>Referenzplan Informatiker EFZ, Applikationsentwicklung (BiVo 2021). Ergänzt den betrieblichen Lehrpfad.</p></div><span class="zh-tag">24 Schulmodule · 7 ÜK-Referenzen</span></div>
  <div class="zh-sources">
-  <div><strong>Berufsfachschule · {{schoolSource.publisher}}</strong><small>{{schoolSource.scope}} · {{schoolSource.version}}</small><a [href]="schoolSource.url" target="_blank" rel="noopener noreferrer">Original-Modulverteilung ↗</a></div>
-  <div><strong>ÜK · {{courseSource.publisher}}</strong><small>{{courseSource.scope}} · {{courseSource.version}}</small><a [href]="courseSource.url" target="_blank" rel="noopener noreferrer">Original-Kursübersicht ↗</a></div>
+  <div><strong>{{schoolSource.publisher}}</strong><small>Version {{selectedCohort().version}} · {{schoolSource.versionDate}} · Seite {{selectedCohort().page}}</small><a [href]="sourceUrl()" target="_blank" rel="noopener noreferrer">Original-Modulplan ↗</a></div>
+  <div><label for="bbw-cohort"><strong>Lehrbeginn · Referenz auswählen</strong></label>
+   <select id="bbw-cohort" #cohort [value]="selectedCohort().id" (change)="selectCohort(cohort.value)">
+    @for(c of cohorts;track c.id){<option [value]="c.id">{{c.start}}–{{c.end}} · Version {{c.version}}</option>}
+   </select>
+   <small>Voreinstellung: neuester publizierter Plan. Keine automatisch aus dem Profil abgeleitete Kohortenzuordnung.</small>
+  </div>
  </div>
- <p class="zh-warning">Planungsreferenz, keine individuelle Zuteilung. ÜK-Auswahl, heutiger Standardweg und Termine müssen bestätigt werden. TBZ-Semestervorschläge für ÜK sind unverbindlich (Reihenfolge offen). Auch ein früheres Semester ist kein Kompetenznachweis.</p>
+ <p class="zh-warning">Die BBW gruppiert Module nach Lehrjahr (Semesterpaar); Verschiebungen innerhalb des Schuljahrs sind möglich. ÜK-Zuteilungen und Termine separat bestätigen. Das aktuelle Profilsemester ist Orientierung, kein Kompetenznachweis.</p>
  <div class="zh-controls" aria-label="Lehrjahr filtern">
   <button type="button" [attr.aria-pressed]="effectiveYear()==='all'" (click)="selectedYear.set('all')">Alle Jahre</button>
   @for(year of years;track year){<button type="button" [attr.aria-pressed]="effectiveYear()===year" (click)="selectedYear.set(year)">{{year}}. Lehrjahr @if(currentYear()===year){· Profil}</button>}
@@ -12,22 +17,19 @@
  <div class="zh-years">
  @for(year of visibleYears();track year){
   <article class="zh-year" [class.zh-current]="currentYear()===year">
-   <h3>{{year}}. Lehrjahr @if(currentYear()===year){<span class="zh-tag">Aktueller Profilkontext</span>}</h3>
-   <div class="zh-semesters">
-   @for(s of semesters(year);track s){
-    <section class="zh-semester" [class.zh-current-sem]="semester()===s" [attr.aria-current]="semester()===s?'step':null">
-     <h4>Semester {{s}}</h4>
-     @for(m of school(s);track m.code){<div class="zh-module"><strong>M{{m.code}}</strong><span>{{m.label}}</span></div>}
-    </section>
-   }
-   </div>
-   <section class="zh-course"><h4>ÜK-Referenzen · {{courseSource.version}}</h4>
-    @for(m of courses(year);track m.code){<div class="zh-module"><strong>M{{m.code}}</strong><span>{{m.label}}</span><small>{{m.days}} Tage · Sem. {{m.suggestedSemester}}*</small></div>}
-    @empty{<p>Keine Module für dieses Jahr in dieser Referenz.</p>}
-   @if(courses(year).length){<p>* TBZ-Orientierung, Reihenfolge offen.</p>}
+   <h3>{{year}}. Lehrjahr · Semester {{year*2-1}} / {{year*2}} @if(currentYear()===year){<span class="zh-tag">Aktueller Profilkontext</span>}</h3>
+   <section class="zh-semester">
+    <h4>Berufsfachschule · Informatikkompetenzen</h4>
+    <div class="zh-semesters">
+    @for(m of school(year);track m.code){<div class="zh-module"><strong>M{{m.code}}</strong><span>{{m.label}}</span></div>}
+    </div>
+   </section>
+   <section class="zh-course"><h4>ÜK · Referenz dieses Lehrjahres</h4>
+    @for(m of courses(year);track m.code){<div class="zh-module"><strong>M{{m.code}}</strong><span>{{m.label}}</span></div>}
+    @empty{<p>Keine ÜK-Module für dieses Lehrjahr in der BBW-Referenz.</p>}
    </section>
   </article>
  }
  </div>
- <p class="zh-foot">Kurze Navigationslabels. Vollständige Modulbeschreibungen, Allgemeinbildung, individuelle Kursbuchungen, Zeugnisse und fachlich geprüfte Leistungsziel-Verknüpfungen sind nicht Bestandteil dieser Referenzansicht.</p>
+ <p class="zh-foot">Kurze Navigationslabels. Kein individueller Stundenplan; Reihenfolge, Unterrichtsform, tatsächliche ÜK-Buchungen, Resultate und fachliche Leistungsziel-Verknüpfungen bleiben separat.</p>
 </section>
