@@ -5,21 +5,29 @@
 } @else if (mode()==='unavailable') {
   <main class="content"><h1>BB-NATOR nicht erreichbar</h1><p>Bitte Backend-Verbindung prüfen.</p><button type="button" (click)="reload()">Erneut versuchen</button></main>
 } @else {
-<div class="shell">
+<div class="shell worlds-shell">
 <aside class="sidebar" aria-label="Hauptnavigation">
-  <div class="brand"><div class="brand-icon" aria-hidden="true">◆</div><div><strong>BB-NATOR</strong><small>Berufsbildungsportal</small></div></div>
-  <div class="nav-label">SYNTHETISCHE DEMO · v0.2a</div>
-  <nav class="nav">
+  <div class="brand"><div class="brand-icon" aria-hidden="true">//</div><div><strong>bbnator.</strong><small>Berufsbildungsportal</small></div></div>
+  <div class="nav-label">DEINE WELTEN · DEMO</div>
+  <nav class="nav" aria-label="Arbeitsbereiche">
+    <button type="button" [class.selected]="view()==='home'" [attr.aria-pressed]="view()==='home'" (click)="select('home')">⌂ <span>Home</span></button>
     <button type="button" [class.selected]="view()==='mentor'" [attr.aria-pressed]="view()==='mentor'" (click)="select('mentor')">▦ <span>Berufsbildner</span></button>
-    <button type="button" [class.selected]="view()==='learner'" [attr.aria-pressed]="view()==='learner'" (click)="select('learner')">◇ <span>Lernende</span></button>
-    <button type="button" [class.selected]="view()==='raetsel'" [attr.aria-pressed]="view()==='raetsel'" (click)="select('raetsel')">✦ <span>Tagesrätsel</span></button>
+    <button type="button" [class.selected]="view()==='learner'" [attr.aria-pressed]="view()==='learner'" (click)="select('learner')">◇ <span>Meine Aufgaben</span></button>
+    <button type="button" [class.selected]="view()==='raetsel'" [attr.aria-pressed]="view()==='raetsel'" (click)="select('raetsel')">✦ <span>Daily Challenges</span></button>
+    <button type="button" [class.selected]="view()==='lab'" [attr.aria-pressed]="view()==='lab'" (click)="select('lab')">⌘ <span>MailMarmot Lab</span></button>
     <button type="button" [class.selected]="view()==='admin'" [attr.aria-pressed]="view()==='admin'" (click)="select('admin')">⚙ <span>Admin / Updates</span></button>
   </nav>
   <div class="sidebar-note">Nur fiktive Namen. Keine echte Anmeldung, keine realen Lernendendaten.</div>
 </aside>
-<main class="content">
-  <header class="topbar"><span class="eyebrow">BB-NATOR · INTERAKTIVER DEMO-MVP</span><span class="environment">Nur lokale Testumgebung</span></header>
-  @if (view()==='mentor') {
+<main class="content" [class.worlds-main]="view()==='home'">
+  @if (view()!=='home') { <header class="topbar"><span class="eyebrow">BB-NATOR · DEMO WORKSPACE</span><span class="environment">Nur fiktive Daten</span></header> }
+  @if (view()==='home') {
+    <app-world-home [displayName]="name(learnerId())" [demo]="true" [taskCount]="openTasks()" [reviewCount]="reviewTasks()" (action)="openWorld($event)" />
+  } @else if (view()==='lab') {
+    <app-world-lab (back)="select('home')" />
+  } @else if (view()==='preview') {
+    <app-world-preview [world]="preview()" (back)="select('home')" />
+  } @else if (view()==='mentor') {
     <section class="headline"><div><span class="eyebrow">BERUFSBILDNER-COCKPIT</span><h1>Lernfortschritt begleiten.</h1><p>Aufgaben zuweisen, Ziele zuordnen und Nachweise prüfen.</p></div></section>
     <section class="summary-grid" aria-label="Demo-Kennzahlen">
       <article class="metric"><span>Fiktive Lernende</span><strong>{{ learners().length }}</strong></article>
@@ -92,7 +100,7 @@
       } @empty { <p>Keine Lernaufgaben.</p> }
     </section>
   } @else if (view()==='raetsel') {
-    <app-daily-puzzles />
+    <app-daily-puzzles [initialGame]="game()" />
   } @else {
     <section class="headline"><div><h1>Admin · Updates</h1><p>Git-Updates prüfen und lokale Docker-Installation neu starten.</p></div></section>
     <section class="panel">

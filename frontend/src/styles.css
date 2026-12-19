@@ -122,3 +122,25 @@ footer { margin-top:30px; color:#5a6b85; font-size:11px; }
 .privacy-note{margin-top:16px}
 @media(max-width:1080px){.git-layout,.sql-layout{grid-template-columns:1fr}}
 @media(max-width:650px){.game-tabs{grid-template-columns:1fr}.nav{grid-template-columns:1fr 1fr}}
+
+/* Worlds desktop-first shell: the detailed tools retain their tested high-contrast work surfaces. */
+.worlds-shell{grid-template-columns:clamp(190px,9.5vw,260px) minmax(0,1fr)}
+.worlds-shell .sidebar{background:radial-gradient(ellipse at 0 100%,#292d5a,transparent 48%),#15182a;padding:26px 14px;position:sticky;top:0;align-self:start;min-height:100vh}
+.worlds-shell .brand-icon{background:linear-gradient(140deg,#25d8ce,#7650e8);font-weight:900;color:#11172d;letter-spacing:-4px;padding-right:4px}
+.worlds-shell .brand strong{font-size:24px;letter-spacing:-1px}
+.worlds-shell .nav button.selected,.worlds-shell .nav button:hover{background:linear-gradient(90deg,#284456,#433174)}
+.worlds-shell .content{padding:clamp(18px,1.4vw,36px)}
+.worlds-main{background:radial-gradient(ellipse at 80% 0%,#23213c 0%,transparent 48%),#101326;color:#f4f4ff;min-height:100vh}
+.worlds-main .topbar,.worlds-main .headline,.worlds-main footer{color:#cbd0e8}
+.worlds-main .eyebrow{color:#a7c7ff}
+.worlds-main .headline p{color:#cbd0e8}
+.worlds-main .session-nav{margin-bottom:20px}
+.world-course-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin:24px 0}
+.world-lab{max-width:1400px;margin:auto}
+.smtp-map{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#edf0ff;border:1px solid #b6c2e5;border-radius:14px;padding:20px;margin:24px 0}
+.smtp-map strong{background:#fff;padding:10px;border-radius:8px}
+.smtp-terminal{height:240px}.smtp-choices{margin:14px 0}
+.world-lab textarea{width:100%;margin:12px 0;padding:12px;border:1px solid #91a8c8;border-radius:9px;font:inherit;resize:vertical}
+.world-lab .small-note{margin-bottom:14px}
+@media(max-width:1000px){.world-course-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:650px){.worlds-shell{display:block}.worlds-shell .sidebar{position:static;min-height:0;padding:14px;gap:9px}.world-course-grid{grid-template-columns:1fr}.smtp-map{padding:9px}.smtp-map strong{padding:6px;font-size:13px}.worlds-shell .content{padding:16px}}

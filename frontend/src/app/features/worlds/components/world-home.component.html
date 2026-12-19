@@ -1,0 +1,68 @@
+<section class="world-home">
+  <header class="world-welcome">
+    <div><p class="world-kicker">DEIN DEVELOPER WORKSPACE</p>
+      <h1>Grüezi{{ displayName() ? ', ' + displayName() : '' }}! <span aria-hidden="true">✳</span></h1>
+      <p>Heute ist ein guter Tag, etwas Neues zu bauen.</p>
+    </div>
+    <span class="world-chip">{{ demo() ? 'Synthetische Vorschau' : 'Firmenkonto' }}</span>
+  </header>
+  <div class="world-top">
+    <article class="world-hero world-image">
+      <div class="world-art art-mail" aria-hidden="true"></div>
+      <div class="world-overlay"></div>
+      <div class="world-copy">
+        <span class="world-kicker">✦ PROJECT WORLD · MAILMARMOT</span>
+        <h2>Build your<br>mail server.</h2>
+        <p>Entdecke E-Mail-Protokolle, APIs und Testing. Erarbeite Schritt für Schritt, wie ein Mailserver funktioniert.</p>
+        <div class="world-actions">
+          <button type="button" class="world-primary" (click)="go('missions')">{{ mentor() ? 'Aufgaben planen' : 'Meine Aufgaben' }} <span aria-hidden="true">↗</span></button>
+          <button type="button" class="world-secondary" (click)="go('smtp')">SMTP Lab <span aria-hidden="true">▶</span></button>
+        </div>
+        <small>Projektwelt-Vorschau · keine externe Jira-Synchronisierung</small>
+      </div>
+    </article>
+    <section class="world-challenges" aria-label="Daily Challenges">
+      <div class="world-section-title"><h2>⚡ Daily Challenges</h2><span>Play & learn</span></div>
+      <button type="button" class="world-challenge world-image" (click)="go('git')">
+        <div class="world-art art-git" aria-hidden="true"></div><div class="world-overlay"></div>
+        <div class="world-copy"><span class="world-kicker">GIT · INTERAKTIV</span><h3>Daily Rebase</h3><p>150 Rätsel · Git-Simulator</p></div>
+        <span class="world-launch" aria-hidden="true">▶</span>
+      </button>
+      <button type="button" class="world-challenge world-image" (click)="go('sql')">
+        <div class="world-art art-sql" aria-hidden="true"></div><div class="world-overlay"></div>
+        <div class="world-copy"><span class="world-kicker">SQL · INTERAKTIV</span><h3>Daily Query</h3><p>150 Rätsel · SQL im Browser</p></div>
+        <span class="world-launch" aria-hidden="true">▶</span>
+      </button>
+    </section>
+  </div>
+  <section aria-label="Deine Lernwelten">
+    <div class="world-section-title"><h2>Explore your worlds</h2><span>Entdecken & gestalten</span></div>
+    <div class="world-gallery">
+      @for (card of cards; track card.art) {
+        <button type="button" class="world-tile world-image" (click)="go(card.action)">
+          <div class="world-art" [class.art-ai]="card.art==='ai'" [class.art-review]="card.art==='review'" [class.art-journal]="card.art==='journal'" aria-hidden="true"></div>
+          <div class="world-overlay"></div>
+          <div class="world-copy"><span class="world-kicker">{{card.label}}</span><h3>{{card.title}}</h3><p>{{card.description}}</p><small>{{card.status}}</small></div>
+          <span class="world-launch" aria-hidden="true">↗</span>
+        </button>
+      }
+    </div>
+  </section>
+  <div class="world-bottom">
+    <section class="world-mini">
+      <div class="world-section-title"><h2>{{ mentor() ? 'Aufgaben planen' : 'Deine nächsten Aufgaben' }}</h2></div>
+      <p>{{ taskCount() === null ? 'Geschützte Aufgabendaten werden noch nicht geladen.' : taskCount() + ' offene Demo-Aufgaben' }}</p>
+      <button type="button" class="world-secondary" (click)="go('missions')">Aufgaben öffnen ↗</button>
+    </section>
+    <section class="world-mini">
+      <div class="world-section-title"><h2>Peer Reviews</h2></div>
+      <p>{{ reviewCount() === null ? 'Review-Integration in Vorbereitung.' : reviewCount() + ' Demo-Aufgaben zur Prüfung' }}</p>
+      <button type="button" class="world-secondary" (click)="go('reviews')">Reviews öffnen ↗</button>
+    </section>
+    <section class="world-mini world-mentor-mini">
+      <div class="world-section-title"><h2>✦ AI Mentor</h2><span class="world-chip">Geplant</span></div>
+      <p>Kontextbezogene Denkanstösse statt fertiger Lösungen. Noch keine Modellanbindung.</p>
+      <button type="button" class="world-secondary" (click)="go('ai')">AI Learning ansehen ↗</button>
+    </section>
+  </div>
+</section>
