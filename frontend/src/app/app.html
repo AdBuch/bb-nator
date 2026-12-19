@@ -1,3 +1,10 @@
+@if (mode()==='session') {
+  <app-session-page />
+} @else if (mode()==='loading') {
+  <main class="content"><p role="status">BB-NATOR wird geladen …</p></main>
+} @else if (mode()==='unavailable') {
+  <main class="content"><h1>BB-NATOR nicht erreichbar</h1><p>Bitte Backend-Verbindung prüfen.</p><button type="button" (click)="reload()">Erneut versuchen</button></main>
+} @else {
 <div class="shell">
 <aside class="sidebar" aria-label="Hauptnavigation">
   <div class="brand"><div class="brand-icon" aria-hidden="true">◆</div><div><strong>BB-NATOR</strong><small>Berufsbildungsportal</small></div></div>
@@ -93,3 +100,5 @@
   }
   <footer>BB-NATOR · MIT · Nur fiktive Demo-Daten · Keine Authentifizierung im Demo-Modus</footer>
 </main></div>
+
+}

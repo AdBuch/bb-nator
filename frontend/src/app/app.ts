@@ -1,5 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { SessionPage } from './features/identity/pages/session.page';
 import { DailyPuzzlesPage } from './features/daily-puzzles/pages/daily-puzzles.page';
 
 type View = 'mentor' | 'learner' | 'raetsel' | 'admin';
@@ -9,12 +10,13 @@ interface Learner { id: string; name: string; semester: number; }
 interface Task { id: string; learnerId: string; title: string; learningGoal: string; status: Progress; evidence: Evidence; }
 interface UpdateStatus { current: string; latest: string; updateAvailable: boolean; message: string; }
 
-@Component({ selector: 'app-root', imports: [DailyPuzzlesPage], templateUrl: './app.html' })
+@Component({ selector: 'app-root', imports: [DailyPuzzlesPage, SessionPage], templateUrl: './app.html' })
 export class App {
   private readonly http = inject(HttpClient);
   readonly view = signal<View>('mentor');
   readonly learners = signal<Learner[]>([]);
   readonly tasks = signal<Task[]>([]);
+  readonly mode = signal<'loading'|'demo'|'session'|'unavailable'>('loading');
   readonly demoEnabled = signal(false);
   readonly notice = signal('');
   readonly learnerId = signal('');
@@ -28,10 +30,20 @@ export class App {
   select(v: View): void { this.view.set(v); }
   reload(): void {
     this.http.get<Learner[]>('/api/v1/demo/learners').subscribe({
-      next: x => { this.learners.set(x); this.demoEnabled.set(true); if(!this.learnerId() && x.length) this.learnerId.set(x[0].id); },
-      error: () => { this.demoEnabled.set(false); this.notice.set('Demo ist nicht aktiviert. Bitte den lokalen Starter verwenden.'); }
+      next: x => {
+        this.learners.set(x);
+        this.demoEnabled.set(true);
+        this.mode.set('demo');
+        if(!this.learnerId() && x.length) this.learnerId.set(x[0].id);
+        this.http.get<Task[]>('/api/v1/demo/tasks').subscribe({next: x => this.tasks.set(x), error: () => this.tasks.set([])});
+      },
+      error: e => {
+        this.demoEnabled.set(false);
+        this.learners.set([]);
+        this.tasks.set([]);
+        this.mode.set(e.status === 401 || e.status === 403 ? 'session' : 'unavailable');
+      }
     });
-    this.http.get<Task[]>('/api/v1/demo/tasks').subscribe({next: x => this.tasks.set(x), error: () => this.tasks.set([])});
   }
   name(id: string): string { return this.learners().find(x => x.id === id)?.name || 'Unbekannt'; }
   count(id: string): number { return this.tasks().filter(x => x.learnerId === id).length; }
