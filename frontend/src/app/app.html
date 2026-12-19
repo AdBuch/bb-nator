@@ -13,6 +13,7 @@
     <button type="button" [class.selected]="view()==='home'" [attr.aria-pressed]="view()==='home'" (click)="select('home')">⌂ <span>Home</span></button>
     <button type="button" [class.selected]="view()==='mentor'" [attr.aria-pressed]="view()==='mentor'" (click)="select('mentor')">▦ <span>Berufsbildner</span></button>
     <button type="button" [class.selected]="view()==='learner'" [attr.aria-pressed]="view()==='learner'" (click)="select('learner')">◇ <span>Meine Aufgaben</span></button>
+    <button type="button" [class.selected]="view()==='activity'" [attr.aria-pressed]="view()==='activity'" (click)="select('activity')">◷ <span>Tagesrückblick</span></button>
     <button type="button" [class.selected]="view()==='plan'" [attr.aria-pressed]="view()==='plan'" (click)="select('plan')">◎ <span>Ausbildungs-Kompass</span></button>
     <button type="button" [class.selected]="view()==='raetsel'" [attr.aria-pressed]="view()==='raetsel'" (click)="select('raetsel')">✦ <span>Daily Challenges</span></button>
     <button type="button" [class.selected]="view()==='lab'" [attr.aria-pressed]="view()==='lab'" (click)="select('lab')">⌘ <span>MailMarmot Lab</span></button>
@@ -28,10 +29,12 @@
     <app-world-lab (back)="select('home')" />
   } @else if (view()==='preview') {
     <app-world-preview [world]="preview()" (back)="select('home')" />
+  } @else if (view()==='activity') {
+    <app-activity-page [learners]="learners()" />
   } @else if (view()==='plan') {
     <app-education-plan [learners]="learners()" [tasks]="tasks()" [initialLearner]="learnerId()" (changed)="reload()" />
   } @else if (view()==='mentor') {
-    <section class="headline"><div><span class="eyebrow">BERUFSBILDNER-COCKPIT</span><h1>Lernfortschritt begleiten.</h1><p>Aufgaben zuweisen, Ziele zuordnen und Nachweise prüfen.</p></div></section>
+    <section class="headline"><div><span class="eyebrow">BERUFSBILDNER-COCKPIT</span><h1>Lernfortschritt begleiten.</h1><p>Aufgaben zuweisen, Ziele zuordnen und Nachweise prüfen.</p></div><button type="button" class="primary-button" (click)="select('activity')">Tagesrückblick öffnen ↗</button></section>
     <section class="summary-grid" aria-label="Demo-Kennzahlen">
       <article class="metric"><span>Fiktive Lernende</span><strong>{{ learners().length }}</strong></article>
       <article class="metric"><span>Lernaufgaben</span><strong>{{ tasks().length }}</strong></article>
@@ -107,7 +110,7 @@
       } @empty { <p>Keine Lernaufgaben.</p> }
     </section>
   } @else if (view()==='raetsel') {
-    <app-daily-puzzles [initialGame]="game()" />
+    <app-daily-puzzles [initialGame]="game()" [demoShareName]="learnerId() ? name(learnerId()) : ''" [shareBusy]="shareBusy()" [shareNotice]="shareNotice()" (sharePuzzle)="sharePuzzle($event)" />
   } @else {
     <section class="headline"><div><h1>Admin · Updates</h1><p>Git-Updates prüfen und lokale Docker-Installation neu starten.</p></div></section>
     <section class="panel">

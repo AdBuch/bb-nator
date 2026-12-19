@@ -29,6 +29,9 @@ Follow [STEPS.md](STEPS.md): **plan → develop → independent review → test 
 ## Education plan
 - Follow [Ausbildungs-Kompass and evidence mapping](docs/architecture/EDUCATION_PLAN.md): official reference vs full catalogue, source dimensions, learner/project coverage and explicit assessment separation.
 
+## Daily learning overview
+- Follow [Tagesrückblick and source attribution](docs/architecture/DAILY_ACTIVITY.md); educational events, explicit source, voluntary game sharing, no attendance or competence inference.
+
 ## Architecture
 - Monorepo; modular monolith.
 - Java 21, Spring Boot, Maven, Angular, PostgreSQL, Flyway and Docker Compose.

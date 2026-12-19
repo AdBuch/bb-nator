@@ -90,6 +90,30 @@ class DemoLearningIntegrationTest {
             .content("{\"goalCodes\":[\"f1\"]}")).andExpect(status().isBadRequest());
     }
 
+    @Test void dailyOverviewRecordsWorkflowAndExplicitGameShares() throws Exception {
+        String learner="00000000-0000-4000-8000-000000000004";
+        String today=java.time.LocalDate.now(ch.bbnator.demo.domain.DemoActivity.ZONE).toString();
+        var result=mvc.perform(post("/api/v1/demo/tasks").contentType(MediaType.APPLICATION_JSON)
+            .content("{\"learnerId\":\""+learner+"\",\"title\":\"Timeline test\",\"learningGoal\":\"Testing\"}"))
+            .andExpect(status().isCreated()).andReturn();
+        String taskId=com.jayway.jsonpath.JsonPath.read(result.getResponse().getContentAsString(),"$.id");
+        for(int i=0;i<2;i++)mvc.perform(patch("/api/v1/demo/tasks/"+taskId).contentType(MediaType.APPLICATION_JSON)
+            .content("{\"status\":\"IN_PROGRESS\",\"evidence\":\"MISSING\"}")).andExpect(status().isOk());
+        var body="{\"learnerId\":\""+learner+"\",\"game\":\"sql\",\"puzzleId\":8}";
+        mvc.perform(post("/api/v1/demo/activity/game-share").contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.created").value(true));
+        mvc.perform(post("/api/v1/demo/activity/game-share").contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.created").value(false));
+        mvc.perform(get("/api/v1/demo/activity").param("day",today).param("learnerId",learner))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[?(@.title == 'Timeline test')].kind").value(org.hamcrest.Matchers.containsInAnyOrder("TASK_ASSIGNED","STATUS_CHANGED")))
+            .andExpect(jsonPath("$[?(@.title == 'Daily Query #8')].origin").value(org.hamcrest.Matchers.contains("VOLUNTARY_SHARE")));
+        mvc.perform(get("/api/v1/demo/activity").param("day",today).param("learnerId","00000000-0000-4000-8000-000000000001"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$[?(@.title == 'Timeline test')]").isEmpty());
+        mvc.perform(post("/api/v1/demo/activity/game-share").contentType(MediaType.APPLICATION_JSON)
+            .content("{\"learnerId\":\""+learner+"\",\"game\":\"sql\",\"puzzleId\":151}")).andExpect(status().isBadRequest());
+    }
+
     @Test void invalidInputIsRejected() throws Exception {
         mvc.perform(post("/api/v1/demo/tasks").contentType(MediaType.APPLICATION_JSON)
             .content("{\"learnerId\":\"00000000-0000-4000-8000-000000000000\",\"title\":\"x\",\"learningGoal\":\"x\"}"))

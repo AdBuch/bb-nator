@@ -1,0 +1,29 @@
+<section class="headline"><div><span class="eyebrow">BERUFSBILDNER · TAGESRÜCKBLICK</span><h1>Was ist heute passiert?</h1><p>Ausbildungsrelevante Ereignisse, keine Anwesenheits- oder Produktivitätsmessung. Synthetische Vorschau.</p></div></section>
+<section class="panel activity-controls">
+ <label for="activity-day">Datum (Europe/Zurich)</label><input id="activity-day" type="date" #dayInput [value]="day()" (change)="day.set(dayInput.value)">
+ <label for="activity-learner">Lernende</label><select id="activity-learner" #learnerInput [value]="learner()" (change)="learner.set(learnerInput.value)"><option value="">Alle Demo-Lernenden</option>@for(l of learners();track l.id){<option [value]="l.id">{{l.name}} · Semester {{l.semester}}</option>}</select>
+ <button class="primary-button" type="button" (click)="refresh.set(refresh()+1)">Aktualisieren</button>
+</section>
+@if (error()){<p role="alert">{{error()}}</p>}
+@else if(events()!==null){
+ <div class="activity-metrics">
+  <article class="panel"><span>Interne Workflow-Ereignisse</span><strong>{{taskCount()}}</strong><small>Keine Zeitmessung</small></article>
+  <article class="panel"><span>Externe Beispielereignisse</span><strong>{{externalCount()}}</strong><small>Keine Live-Synchronisation</small></article>
+  <article class="panel"><span>Geteilte Rätselergebnisse</span><strong>{{gameCount()}}</strong><small>Freiwillig, nicht verifiziert</small></article>
+ </div>
+ <section class="panel">
+  <div class="panel-heading"><h2>Aktivitäten · {{day()}}</h2><span class="soft-label">Europe/Zurich</span></div>
+  <div class="task-actions activity-filters">@for(f of filters;track f.key){<button type="button" [attr.aria-pressed]="filter()===f.key" [class.current]="filter()===f.key" (click)="filter.set(f.key)">{{f.label}}</button>}</div>
+  <div class="activity-timeline">
+    @for(e of filtered();track e.id){
+     <article class="activity-event">
+       <time [attr.datetime]="e.occurredAt">{{eventTime(e.occurredAt)}}</time>
+       <div class="activity-event-body"><div class="activity-tags"><span class="soft-label">{{sourceLabels[e.source]}}</span><span [class.example]="e.origin==='SYNTHETIC_EXAMPLE'" [class.shared]="e.origin==='VOLUNTARY_SHARE'">{{originLabels[e.origin]}}</span></div>
+         <strong>{{e.title}}</strong><p>{{e.detail}}</p><small>{{name(e.learnerId)}} @if(e.reference && e.source!=='BBNATOR'){ · {{e.reference}} }</small>
+       </div>
+     </article>
+    }@empty{<p>Für diese Auswahl wurden keine Ereignisse erfasst. Das bedeutet nicht, dass keine Arbeit geleistet wurde.</p>}
+  </div>
+ </section>
+} @else {<p role="status">Tagesrückblick wird geladen …</p>}
+<section class="panel activity-note"><h2>Quellen und Sichtbarkeit</h2><p>Jira, GitLab und CI zeigen zurzeit ausdrücklich markierte fiktive Beispiele am Tag der Demo-Installation. Wähle diesen Tag im Kalender; an anderen Tagen können externe Beispiele fehlen. Interne Aufgabenzustände entstehen bei Änderungen in der Demo. Rätselergebnisse erscheinen nur nach einer bewussten Freigabe im Spiel; keine Rohantworten, Versuche, Spielzeiten, Ranglisten oder Serienwerte. Kein Ereignis ist für sich allein ein Kompetenznachweis.</p></section>
