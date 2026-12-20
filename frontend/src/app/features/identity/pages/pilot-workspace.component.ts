@@ -1,5 +1,5 @@
 import {LearningWorkspaceComponent} from './learning-workspace.component';
-import {Component,computed,effect,inject,input,signal} from '@angular/core';
+import {Component,computed,effect,inject,input,output,signal} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {forkJoin,switchMap} from 'rxjs';
 import {bbwCohorts,schoolModules,coursesForYear,learningYear} from '../../education-plan/domain/zurich-module-plan';
@@ -9,10 +9,12 @@ interface Directory{id:string;displayName:string;roles:string[];}
 interface Assignment{mentorId:string;apprenticeId:string;}
 interface Profile{id:string;displayName:string;cohortId:string|null;semester:number|null;revision:number;editable:boolean;}
 interface Audit{actorId:string;targetId:string;mentorId:string|null;action:string;occurredAt:string;}
-@Component({selector:'app-pilot-workspace',templateUrl:'./pilot-workspace.component.html',imports:[LearningWorkspaceComponent]})
+@Component({selector:'app-pilot-workspace',templateUrl:'./pilot-workspace.component.html',imports:[LearningWorkspaceComponent],styleUrl:'./pilot-workspace.component.css'})
 export class PilotWorkspaceComponent{
  private readonly http=inject(HttpClient);
  readonly mode=input.required<Mode>();
+ readonly section=input<'tasks'|'plan'|'feedback'>('tasks');
+ readonly sectionChange=output<'tasks'|'plan'|'feedback'>();
  readonly base='/api/v1/pilot';
  readonly accounts=signal<Account[]>([]);
  readonly directory=signal<Directory[]>([]);

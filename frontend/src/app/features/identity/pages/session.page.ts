@@ -13,26 +13,37 @@ import { DailyPuzzlesPage } from '../../daily-puzzles/pages/daily-puzzles.page';
 @Component({
   selector:'app-session-page',
   imports:[PilotWorkspaceComponent, DailyPuzzlesPage, WorldHomeComponent, WorldLabComponent, WorldPreviewComponent],
+  styleUrl: './session.page.css',
   template: `
-    <main class="content" [class.worlds-main]="view()==='home' && user()!==null">
-      <header class="topbar"><span class="eyebrow">BB-NATOR · BERUFSBILDUNG</span><span class="environment">Firmenkonto</span></header>
+    <div [class.shell]="user()!==null" [class.worlds-shell]="user()!==null" [class.session-shell]="user()!==null">
+    @if(user();as account){
+    <aside class="sidebar session-sidebar" aria-label="Hauptnavigation">
+      <div class="brand"><div class="brand-icon" aria-hidden="true">//</div><div><strong>bbnator.</strong><small>Deine Lernplattform</small></div></div>
+      <div class="nav-label">DEINE WELTEN</div>
+      <nav class="nav" aria-label="Arbeitsbereiche">
+        @if(access().mentor||access().learner){
+          <button type="button" [class.selected]="view()==='home'" [attr.aria-pressed]="view()==='home'" (click)="select('home')">⌂ <span>Home</span></button>
+          <button type="button" [class.selected]="isWorkspace()&&workspaceTab()==='tasks'" [attr.aria-pressed]="isWorkspace()&&workspaceTab()==='tasks'" (click)="openWorkspace('tasks')">⚑ <span>{{access().mentor?'Missionen / Aufgaben':'Meine Missionen'}}</span></button>
+          <button type="button" [class.selected]="isWorkspace()&&workspaceTab()==='plan'" [attr.aria-pressed]="isWorkspace()&&workspaceTab()==='plan'" (click)="openWorkspace('plan')">◎ <span>Ausbildungs-Kompass</span></button>
+          <button type="button" [class.selected]="isWorkspace()&&workspaceTab()==='feedback'" [attr.aria-pressed]="isWorkspace()&&workspaceTab()==='feedback'" (click)="openWorkspace('feedback')">✦ <span>Reviews & Feedback</span></button>
+          <button type="button" [class.selected]="view()==='games'" [attr.aria-pressed]="view()==='games'" (click)="select('games')">⚡ <span>Daily Challenges</span></button>
+          <button type="button" [class.selected]="view()==='lab'" [attr.aria-pressed]="view()==='lab'" (click)="openWorld('smtp')">⌘ <span>MailMarmot Lab</span></button>
+          <button type="button" [class.selected]="view()==='preview'&&preview()==='journal'" (click)="openWorld('journal')">▤ <span>Dev Journal</span></button>
+          <button type="button" [class.selected]="view()==='preview'&&preview()==='ai'" (click)="openWorld('ai')">✧ <span>AI Lab</span></button>
+        }
+        @if(access().mentor&&access().learner){<button type="button" [class.selected]="view()==='mentor'" (click)="select('mentor')">▦ <span>Berufsbildner</span></button><button type="button" [class.selected]="view()==='learner'" (click)="select('learner')">◇ <span>Mein Lernen</span></button>}
+        @if(access().administrator){<button type="button" [class.selected]="view()==='admin'" (click)="select('admin')">⚙ <span>Benutzerverwaltung</span></button>}
+        @if(account.roles.includes('BB_LEAD')){<button type="button" [class.selected]="view()==='lead'" (click)="select('lead')">◎ <span>Mentoren zuordnen</span></button>}
+        @if(access().auditor){<button type="button" [class.selected]="view()==='audit'" (click)="select('audit')">▤ <span>Audit</span></button>}
+      </nav>
+      <div class="sidebar-note"><strong>{{account.displayName}}</strong><p>{{account.roles.join(' · ')}}</p><button type="button" [disabled]="busy()" (click)="logout()">Abmelden</button></div>
+    </aside>}
+    <main class="content" [class.worlds-main]="user()!==null && (view()==='home'||isWorkspace())">
+      @if(view()!=='home'){<header class="topbar"><span class="eyebrow">BB-NATOR · BERUFSBILDUNG</span><span class="environment">Firmenkonto</span></header>}
       @if (checking()) {
         <p role="status">Sitzung wird geprüft …</p>
       } @else if (user(); as account) {
-        <section class="headline"><div><h1>Willkommen, {{ account.displayName }}</h1>
-          <p>{{ account.roles.join(' · ') }}</p></div>
-          <button type="button" [disabled]="busy()" (click)="logout()">Abmelden</button>
-        </section>
-        <p role="status" aria-live="polite">{{ notice() }}</p>
-        <nav class="task-actions session-nav" aria-label="Meine Bereiche">
-          @if (access().mentor || access().learner) { <button type="button" (click)="select('home')" [attr.aria-pressed]="view()==='home'">⌂ Home</button> }
-          @if (access().mentor) { <button type="button" (click)="select('mentor')" [attr.aria-pressed]="view()==='mentor'">Berufsbildner / Praxisbildner</button> }
-          @if (access().learner) { <button type="button" (click)="select('learner')" [attr.aria-pressed]="view()==='learner'">Mein Lernen</button> }
-          @if (access().mentor || access().learner) { <button type="button" (click)="select('games')" [attr.aria-pressed]="view()==='games'">Tagesrätsel</button> }
-          @if(access().administrator){<button type="button" (click)="select('admin')">Benutzerverwaltung</button>}
-          @if(account.roles.includes('BB_LEAD')){<button type="button" (click)="select('lead')">Praxisbildner zuordnen</button>}
-          @if(access().auditor){<button type="button" (click)="select('audit')">Audit</button>}
-        </nav>
+        @if(notice()){<p role="status" aria-live="polite">{{ notice() }}</p>}
         @if (view()==='home' && (access().mentor || access().learner)) {
           <app-world-home [displayName]="account.displayName" [mentor]="access().mentor" (action)="openWorld($event)" />
         } @else if (view()==='lab' && (access().mentor || access().learner)) {
@@ -43,9 +54,9 @@ import { DailyPuzzlesPage } from '../../daily-puzzles/pages/daily-puzzles.page';
           <p>Die Rätsel sind lokale Übungen. Auf gemeinsam genutzten Geräten kann der Browser-Übungsstand sichtbar bleiben.</p>
           <app-daily-puzzles [initialGame]="game()" />
         } @else if (view()==='mentor' && access().mentor) {
-          <app-pilot-workspace mode="mentor" />
+          <app-pilot-workspace mode="mentor" [section]="workspaceTab()" (sectionChange)="workspaceTab.set($event)" />
         } @else if (view()==='learner' && access().learner) {
-          <app-pilot-workspace mode="learner" />
+          <app-pilot-workspace mode="learner" [section]="workspaceTab()" (sectionChange)="workspaceTab.set($event)" />
         } @else if(view()==='admin' && access().administrator) {
           <app-pilot-workspace mode="admin" />
         } @else if(view()==='lead' && account.roles.includes('BB_LEAD')) {
@@ -68,7 +79,7 @@ import { DailyPuzzlesPage } from '../../daily-puzzles/pages/daily-puzzles.page';
           <p role="status" aria-live="polite">{{ notice() }}</p>
         </section>
       }
-    </main>`
+    </main></div>`
 })
 export class SessionPage {
   private readonly api = inject(SessionApi);
@@ -77,6 +88,12 @@ export class SessionPage {
   readonly checking = signal(true);
   readonly notice = signal('');
   readonly view = signal<'home'|'mentor'|'learner'|'games'|'lab'|'preview'|'account'|'admin'|'lead'|'audit'>('account');
+  readonly workspaceTab=signal<'tasks'|'plan'|'feedback'>('tasks');
+  readonly isWorkspace=computed(()=>this.view()==='mentor'||this.view()==='learner');
+  openWorkspace(section:'tasks'|'plan'|'feedback'){
+    this.workspaceTab.set(section);
+    if(!this.isWorkspace())this.select(this.access().mentor?'mentor':'learner');
+  }
   readonly game = signal<'git'|'sql'>('git');
   readonly preview = signal<PreviewWorld>('ai');
   readonly access = computed(()=>roleView(this.user()?.roles ?? []));
@@ -107,8 +124,9 @@ export class SessionPage {
     if (!a.mentor && !a.learner) return;
     switch(action) {
       case 'git': case 'sql': this.game.set(action); this.select('games'); break;
-      case 'missions': case 'learning': this.select(a.mentor?'mentor':'learner'); break;
-      case 'reviews': this.select(a.mentor?'mentor':'learner'); break;
+      case 'missions': this.openWorkspace('tasks'); break;
+      case 'learning': this.openWorkspace('plan'); break;
+      case 'reviews': this.openWorkspace('feedback'); break;
       case 'smtp': this.select('lab'); break;
       case 'journal': case 'ai': this.preview.set(action); this.select('preview'); break;
     }

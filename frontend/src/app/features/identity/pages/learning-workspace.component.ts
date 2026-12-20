@@ -1,4 +1,4 @@
-import {Component,computed,effect,inject,input,signal} from '@angular/core';
+import {Component,computed,effect,inject,input,output,signal} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {switchMap} from 'rxjs';
 import {mappedReferences} from './learning-coverage';
@@ -12,6 +12,8 @@ const statuses:Record<string,string>={DRAFT:'Entwurf',ASSIGNED:'Bereit',IN_PROGR
 export class LearningWorkspaceComponent{
  private http=inject(HttpClient);
  learner=input.required<string>(); learnerName=input.required<string>(); semester=input<number|null>(null);
+ section=input<'tasks'|'plan'|'feedback'>('tasks');
+ sectionChange=output<'tasks'|'plan'|'feedback'>();
  data=signal<Workspace|null>(null);error=signal('');busy=signal(false);refresh=signal(0);
  tab=signal<'tasks'|'plan'|'feedback'>('tasks');filter=signal('ALL');selectedSemester=signal(0);
  taskEditor=signal<Task|null|undefined>(undefined);
@@ -29,6 +31,7 @@ export class LearningWorkspaceComponent{
  reviews=computed(()=>this.data()?.tasks.filter(t=>t.status==='IN_REVIEW').length??0);
  plannedMinutes=computed(()=>this.data()?.tasks.filter(t=>!['DRAFT','DONE'].includes(t.status)).reduce((s,t)=>s+t.plannedMinutes,0)??0);
  constructor(){
+  effect(()=>{const section=this.section();this.tab.set(section);this.taskEditor.set(undefined);this.goalEditor.set(undefined);this.feedbackEditor.set(null);});
   effect(cleanup=>{
    const id=this.learner();this.refresh();
    this.data.set(null);this.error.set('');this.version.set('');this.feedbackScope.set('ALL');this.feedbackOffset.set(0);this.taskEditor.set(undefined);this.goalEditor.set(undefined);this.feedbackEditor.set(null);
@@ -46,7 +49,7 @@ export class LearningWorkspaceComponent{
    cleanup(()=>sub.unsubscribe());
   });
  }
- switchTab(tab:'tasks'|'plan'|'feedback'){this.tab.set(tab);this.taskEditor.set(undefined);this.goalEditor.set(undefined);this.feedbackEditor.set(null);}
+ switchTab(tab:'tasks'|'plan'|'feedback'){this.tab.set(tab);this.sectionChange.emit(tab);this.taskEditor.set(undefined);this.goalEditor.set(undefined);this.feedbackEditor.set(null);}
  refreshData(){this.refresh.update(v=>v+1);}
  mutate(method:string,path:string,body:unknown){
   if(this.busy()||!this.data())return;

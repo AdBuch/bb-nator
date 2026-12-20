@@ -18,3 +18,8 @@ Integrate learn-ai existing 18 lessons and 6 labs as versioned modules with cont
 
 ## Education journey (v0.2 demo)
 Five clickable reference-world cards use the existing original art sheet, with high-contrast overlays and text task coverage. The eight-semester example journey highlights the selected learner's current semester, never presumed completion. A compact scrollable team matrix shows task links and reviewed task evidence for each demo learner; cell actions filter the individual plan and linked tasks. Colour is redundant with text/counts. No new external assets or dependencies.
+
+## Authentifizierter Workspace (v0.2)
+- Die ursprüngliche Worlds-Visualsprache bleibt auch nach dem Login erhalten: durchgehende Sidebar mit direkten Links zu Missionen, Ausbildungskompass und Feedback; gleiche indigo/violette Flächen, türkisfarbene Highlights und vorhandene sechs Originalillustrationen. Keine externen Bilder oder neuer Asset-Download.
+- Mission Studio, Ausbildungskompass und Review Arena nutzen jeweils einen eigenen Hero und zwei visuelle Direktzugriffe. Aufgaben sind kompakte, funktionale Karten mit dekorativer Projektillustration, Status, Zeitbudget, Zielbezug und Feedback; die ausführlichen Formulare und Nachweise bleiben ruhig und lesbar.
+- Rollen-/Mandantengrenzen unverändert; Home- und Sidebar-Navigation öffnen direkt die passende geschützte Ansicht. Keine erfundenen Metriken. Die administrativen Formulare und Übungswelten bleiben auf ihren funktionalen Flächen.

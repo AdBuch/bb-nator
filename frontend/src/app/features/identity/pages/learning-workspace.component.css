@@ -9,3 +9,45 @@
 .learn-coverage{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.learn-coverage>div{display:grid;gap:5px;border:1px dashed #45536a;padding:12px;border-radius:10px;background:#101b2e;font-size:.84rem}.learn-coverage>div.covered{border:1px solid #6fcfb4;background:#193b3b}.learn-coverage strong{color:#a3c9ff}.learn-plan-grid{margin-top:14px}.learn-goal{border-top:1px solid var(--line);display:grid;gap:6px;padding-top:10px}.learn-goal button{justify-self:start}.learn-note{padding:8px;margin-top:6px;border-left:3px solid var(--accent);background:#101b2e;border-radius:5px}
 .learn-form{display:grid;gap:12px;margin:15px 0;padding:20px;background:#0f1b32;border:1px solid #6c9abc;border-radius:16px}.learn-form label,.learn-plan-card label{display:grid;gap:5px;font-size:.85rem;color:var(--ink);font-weight:650}.learn-form input,.learn-form textarea,.learn-form select,.learn-plan-card select{color:var(--ink);background:#1d2c47;border:1px solid #516685;border-radius:8px;padding:10px;font:inherit;min-width:0}.learn-form textarea{min-height:90px;resize:vertical}.learn-form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}.learn-checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}.learn-checks label{display:flex;align-items:center;font-weight:500}.learn-checks input{accent-color:#88eecc}.learn-form fieldset{border:1px solid var(--line);border-radius:10px}.learn-feedback{position:fixed;z-index:20;bottom:20px;right:clamp(12px,4vw,48px);width:min(520px,calc(100vw - 24px));box-shadow:0 16px 60px #0009}.learn-error{padding:12px;background:#572d3d;border-radius:10px;color:white}
 @media(max-width:800px){.learn-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.learn-hero,.learn-heading{align-items:flex-start;flex-wrap:wrap}}
+
+/* Shared Worlds art, same indigo surfaces and violet actions as the original home. */
+.learning-workspace{--ink:#f4f4ff;--muted:#c7c9e3;--panel:#1c2036;--line:#41425e;--accent:#8af0e3;background:transparent;padding:0;border-radius:0}
+.learn-welcome{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0 18px}
+.learn-welcome h2{font-size:clamp(25px,2.1vw,48px);margin:5px 0}
+.learn-worlds{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:14px;margin:10px 0 16px}
+.learn-world-hero,.learn-world-shortcut,.learn-task-art,.learn-perspective-art{position:relative;isolation:isolate;overflow:hidden;background:#171a32;border:1px solid var(--line);border-radius:16px}
+.learn-art{position:absolute;right:0;top:50%;transform:translateY(-50%);width:70%;aspect-ratio:1;z-index:-2;background-image:url('/worlds/worlds.svg');background-size:300% 200%;background-repeat:no-repeat;pointer-events:none}
+[data-world='tasks'] .learn-art,[data-project='MAILMARMOT'] .learn-art,[data-perspective='LEARNING_PATH'] .learn-art{background-position:0 0}
+[data-world='plan'] .learn-art,[data-perspective='COMPANY'] .learn-art{background-position:50% 0}
+[data-world='feedback'] .learn-art,[data-perspective='MENTOR'] .learn-art{background-position:50% 100%}
+[data-project='AI_LAB'] .learn-art,[data-perspective='APPRENTICE'] .learn-art{background-position:0 100%}
+[data-project='OTHER'] .learn-art,[data-perspective='UEK'] .learn-art{background-position:100% 0}
+[data-perspective='SCHOOL'] .learn-art{background-position:100% 100%}
+.learn-world-hero::after,.learn-world-shortcut::after,.learn-task-art::after,.learn-perspective-art::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#10132bf5 0%,#11152bc9 37%,#11152b30 80%),linear-gradient(0deg,#10132b9c,transparent 65%);pointer-events:none}
+.learn-world-hero{min-height:clamp(220px,16vw,400px);padding:clamp(20px,2vw,48px);display:flex;align-items:center}
+.learn-world-hero .learn-world-copy{max-width:55ch}
+.learn-world-hero h2{font-size:clamp(29px,3vw,66px);letter-spacing:-.045em;margin:12px 0}
+.learn-world-hero p{font-size:clamp(14px,.9vw,20px)}
+.learn-world-shortcuts{display:grid;grid-template-rows:1fr 1fr;gap:12px}
+.learning-workspace .learn-world-shortcut{display:flex;justify-content:space-between;align-items:flex-end;text-align:left;padding:16px;min-height:105px;border-radius:16px}
+.learn-world-shortcut .learn-art{width:85%}
+.learn-world-shortcut strong{display:block;font-size:clamp(19px,1.4vw,32px);color:#fff;letter-spacing:-.025em}.learn-world-shortcut small{display:block;margin-top:6px}
+.learn-launch{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#161c3bdd;border:1px solid #8af0e3;color:#8af0e3;flex:0 0 38px}
+.learning-workspace .learn-world-shortcut:hover{border-color:#a78bfa;background:#252238}
+.learning-workspace .learn-primary{background:linear-gradient(120deg,#7140d6,#6042d0);color:#fff;border-color:#8b6dff}
+.learning-workspace .learn-primary:hover{background:#7955e7;color:#fff}
+.learning-workspace button{background:#252940;border-color:#4f5477}
+.learning-workspace button.active,.learning-workspace button:hover{background:linear-gradient(90deg,#284456,#433174);border-color:#927df5}
+.learn-stats article{padding:11px 15px;background:linear-gradient(145deg,#22263e,#191c30);border-color:#3c425d}.learn-stats strong{font-size:clamp(22px,1.8vw,35px)}
+.learn-stats small{font-size:12px}.learn-stats span{font-size:13px}
+.learn-task-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.learn-task,.learn-plan-card{background:linear-gradient(145deg,#20243b,#191c30);border-color:#3c425d;border-radius:15px}
+.learn-task{border-top:1px solid #3c425d;padding:12px}
+.learn-task-top.learn-task-art{margin:-1px -1px 2px;min-height:clamp(65px,5vw,120px);padding:10px;align-items:flex-start}
+.learn-task-art .learn-art{width:72%}.learn-project,.learn-chip{background:#262d4aa0;border:1px solid #65648c}
+.learn-perspective-art{min-height:86px;display:flex;align-items:flex-end;padding:12px}.learn-perspective-art h3{margin:0}.learn-perspective-art .learn-art{width:80%}
+.learn-coverage>div{background:#171a32;border-color:#4b4d6f}.learn-coverage>div.covered{background:#233e46;border-color:#71e6dc}
+.learn-links span{background:#352a56;color:#e0d1ff}
+.learn-feedback{background:#20233b;border-color:#926af1;box-shadow:0 16px 60px #080716bb}
+@media(max-width:900px){.learn-worlds{grid-template-columns:1fr}.learn-world-shortcuts{grid-template-columns:1fr 1fr;grid-template-rows:auto}.learn-world-hero .learn-art{width:100%}.learn-world-hero .learn-world-copy{max-width:45ch}}
+@media(max-width:560px){.learn-world-shortcuts{grid-template-columns:1fr}.learn-world-hero{min-height:250px}.learn-world-hero .learn-art{width:120%}.learn-world-hero .learn-world-copy{max-width:100%}.learn-world-hero::after{background:linear-gradient(90deg,#10132bf5,#11152b9c)}}
