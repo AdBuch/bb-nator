@@ -56,7 +56,7 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.GET, "/api/v1/pilot/profiles").hasAnyRole("APPRENTICE","MENTOR","BB_LEAD")
                         .requestMatchers(HttpMethod.PATCH, "/api/v1/pilot/profiles/*").hasAnyRole("MENTOR","BB_LEAD")
                         .requestMatchers(HttpMethod.GET, "/api/v1/pilot/audit").hasRole("AUDITOR")
-                        .requestMatchers(HttpMethod.GET, "/api/v1/learning/*").hasAnyRole("APPRENTICE","MENTOR","BB_LEAD")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/learning/*", "/api/v1/learning/*/feedback").hasAnyRole("APPRENTICE","MENTOR","BB_LEAD")
                         .requestMatchers(HttpMethod.POST, "/api/v1/learning/*/goals", "/api/v1/learning/*/feedback").hasAnyRole("APPRENTICE","MENTOR","BB_LEAD")
                         .requestMatchers(HttpMethod.PATCH, "/api/v1/learning/*/goals/*", "/api/v1/learning/*/tasks/*").hasAnyRole("APPRENTICE","MENTOR","BB_LEAD")
                         .requestMatchers(HttpMethod.POST, "/api/v1/learning/*/version", "/api/v1/learning/*/tasks").hasAnyRole("MENTOR","BB_LEAD")

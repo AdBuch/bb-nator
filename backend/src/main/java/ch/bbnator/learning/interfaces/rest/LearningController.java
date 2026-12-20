@@ -27,6 +27,11 @@ public class LearningController {
  @PostMapping("/tasks") Task task(@AuthenticationPrincipal SignedInUser actor,@PathVariable UUID learner,@RequestBody TaskDraft draft){return service.createTask(actor,learner,draft);}
  @PutMapping("/tasks/{id}") Task draft(@AuthenticationPrincipal SignedInUser actor,@PathVariable UUID learner,@PathVariable UUID id,@RequestBody TaskEdit edit){return service.editTask(actor,learner,id,edit);}
  @PatchMapping("/tasks/{id}") Task change(@AuthenticationPrincipal SignedInUser actor,@PathVariable UUID learner,@PathVariable UUID id,@RequestBody Transition change){return service.change(actor,learner,id,change);}
+ @GetMapping("/feedback") java.util.List<Feedback> feedbackPage(@AuthenticationPrincipal SignedInUser actor,@PathVariable UUID learner,
+   @RequestParam(required=false) UUID taskId,@RequestParam(defaultValue="false") boolean platform,
+   @RequestParam(defaultValue="50") int limit,@RequestParam(defaultValue="0") int offset){
+  return service.feedbackPage(actor,learner,taskId,platform,limit,offset);
+ }
  @PostMapping("/feedback") Feedback feedback(@AuthenticationPrincipal SignedInUser actor,@PathVariable UUID learner,@RequestBody FeedbackDraft draft){return service.feedback(actor,learner,draft);}
  @ExceptionHandler(Denied.class) ResponseEntity<Void> denied(){return ResponseEntity.status(403).build();}
  @ExceptionHandler(Conflict.class) ResponseEntity<Void> conflict(){return ResponseEntity.status(409).build();}

@@ -161,6 +161,13 @@ class PilotAccessIntegrationTest {
   mvc.perform(write(post(base+"/feedback"),learner,"{\"kind\":\"PLATFORM\",\"message\":\"Mehr Filter bitte\"}")).andExpect(status().isOk());
   mvc.perform(write(post(base+"/feedback"),other,"{\"kind\":\"PLATFORM\",\"message\":\"Fremdzugriff\"}")).andExpect(status().isForbidden());
   mvc.perform(get(base).session(learner.session())).andExpect(status().isOk()).andExpect(jsonPath("$.tasks[0].status").value("DONE")).andExpect(jsonPath("$.feedback.length()").value(3));
+  // A high-volume platform feedback stream must not hide historical task reviews.
+  for(int i=0;i<205;i++)jdbc.update("INSERT INTO learning_feedback(id,tenant_id,learner_id,author_id,kind,message) VALUES(?,?,?,?,?,?)",UUID.randomUUID(),"learn-one",learner.id(),learner.id(),"PLATFORM","Fiktiver Eintrag");
+  mvc.perform(get(base+"/feedback").session(learner.session()).param("taskId",task.toString()))
+   .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2));
+  mvc.perform(get(base+"/feedback").session(learner.session()).param("platform","true").param("limit","50").param("offset","200"))
+   .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(6));
+  mvc.perform(get(base+"/feedback").session(other.session())).andExpect(status().isForbidden());
   mvc.perform(write(post("/api/v1/pilot/assignments/revoke"),lead,pair(mentor,learner))).andExpect(status().isNoContent());
   mvc.perform(get(base).session(mentor.session())).andExpect(status().isForbidden());
  }

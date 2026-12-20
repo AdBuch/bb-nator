@@ -38,6 +38,7 @@ public final class LearningService {
   Task editTask(SignedInUser actor,UUID learner,UUID id,TaskDraft draft,int revision);
   Task changeTask(SignedInUser actor,UUID learner,UUID id,Transition change);
   Feedback feedback(SignedInUser actor,UUID learner,FeedbackDraft draft);
+  List<Feedback> feedbackPage(SignedInUser actor,UUID learner,UUID taskId,boolean platform,int limit,int offset);
  }
  private final Repository repo;
  public LearningService(Repository repo){this.repo=repo;}
@@ -58,6 +59,10 @@ public final class LearningService {
  public Task editTask(SignedInUser a,UUID learner,UUID task,TaskEdit edit){if(edit==null||edit.revision()==null||edit.revision()<0)throw new IllegalArgumentException();return repo.editTask(a,learner,task,validateTask(edit.draft()),edit.revision());}
  public Task change(SignedInUser a,UUID learner,UUID task,Transition d){if(d==null||d.status()==null||d.revision()==null||d.revision()<0)throw new IllegalArgumentException();return repo.changeTask(a,learner,task,new Transition(d.status(),d.revision(),d.feedback()==null||d.feedback().isBlank()?null:text(d.feedback(),2000)));}
  public Feedback feedback(SignedInUser a,UUID learner,FeedbackDraft d){if(d==null||d.kind()==null||(d.kind()==Kind.PLATFORM)!=(d.taskId()==null))throw new IllegalArgumentException();return repo.feedback(a,learner,new FeedbackDraft(d.taskId(),d.kind(),text(d.message(),2000)));}
+ public List<Feedback> feedbackPage(SignedInUser a,UUID learner,UUID taskId,boolean platform,int limit,int offset){
+  if(platform&&taskId!=null||limit<1||limit>100||offset<0)throw new IllegalArgumentException();
+  return repo.feedbackPage(a,learner,taskId,platform,limit,offset);
+ }
  public static boolean transitionAllowed(boolean mentor,Status from,Status to){
   return mentor ? (from==Status.DRAFT&&to==Status.ASSIGNED)||(from==Status.IN_REVIEW&&(to==Status.DONE||to==Status.IN_PROGRESS))
    : (from==Status.ASSIGNED&&to==Status.IN_PROGRESS)||(from==Status.IN_PROGRESS&&(to==Status.BLOCKED||to==Status.IN_REVIEW))||(from==Status.BLOCKED&&to==Status.IN_PROGRESS);

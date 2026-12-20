@@ -142,6 +142,19 @@ public class LearningGateway implements LearningService.Repository {
   UUID id=UUID.randomUUID();
   return jdbc.queryForObject("INSERT INTO learning_feedback(id,tenant_id,learner_id,task_id,author_id,kind,message) VALUES(?,?,?,?,?,?,?) RETURNING id,task_id,author_id,kind,message,created_at",LearningGateway::feedbackRow,id,a.tenantId(),learner,d.taskId(),a.userId(),d.kind().name(),d.message());
  }
+ @Override @Transactional(readOnly=true)
+ public List<Feedback> feedbackPage(SignedInUser a,UUID learner,UUID taskId,boolean platform,int limit,int offset){
+  boolean mentor=access(a,learner,false);
+  if(taskId!=null)task(a,learner,taskId,mentor);
+  return jdbc.query("""
+   SELECT f.id,f.task_id,f.author_id,f.kind,f.message,f.created_at FROM learning_feedback f
+   WHERE f.tenant_id=? AND f.learner_id=? AND (CAST(? AS UUID) IS NULL OR f.task_id=?)
+    AND (NOT ? OR f.task_id IS NULL)
+    AND (? OR f.task_id IS NULL OR EXISTS(
+      SELECT 1 FROM learning_task t WHERE t.id=f.task_id AND t.tenant_id=f.tenant_id AND t.learner_id=f.learner_id AND t.status<>'DRAFT'))
+   ORDER BY f.created_at DESC,f.id DESC LIMIT ? OFFSET ?
+   """,LearningGateway::feedbackRow,a.tenantId(),learner,taskId,taskId,platform,mentor,limit,offset);
+ }
  @Override @Transactional
  public Feedback feedback(SignedInUser a,UUID learner,FeedbackDraft d){
   boolean mentor=access(a,learner,true);

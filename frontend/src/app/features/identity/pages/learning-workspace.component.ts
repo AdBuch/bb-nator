@@ -21,6 +21,7 @@ export class LearningWorkspaceComponent{
  refs=signal<string[]>([]);goalIds=signal<string[]>([]);
  goalTitle=signal('');goalSource=signal('COMPANY');goalReference=signal('');goalTerm=signal(1);goalDate=signal('');goalState=signal('PLANNED');
  message=signal('');version=signal('');
+ feedbackScope=signal('ALL');feedbackOffset=signal(0);feedbackPageSize=50;feedbackRows=signal<Feedback[]>([]);feedbackLoading=signal(false);feedbackError=signal('');
  tasks=computed(()=>this.data()?.tasks.filter(t=>(this.filter()==='ALL'||t.status===this.filter())&&(!this.selectedSemester()||t.semester===this.selectedSemester()))??[]);
  mapped=computed(()=>new Set(this.data()?.tasks.filter(t=>t.status!=='DRAFT').flatMap(t=>t.referenceCodes)??[]));
  active=computed(()=>this.data()?.tasks.filter(t=>['ASSIGNED','IN_PROGRESS','BLOCKED'].includes(t.status)).length??0);
@@ -29,8 +30,18 @@ export class LearningWorkspaceComponent{
  constructor(){
   effect(cleanup=>{
    const id=this.learner();this.refresh();
-   this.data.set(null);this.error.set('');this.taskEditor.set(undefined);this.goalEditor.set(undefined);this.feedbackEditor.set(null);
+   this.data.set(null);this.error.set('');this.version.set('');this.feedbackScope.set('ALL');this.feedbackOffset.set(0);this.taskEditor.set(undefined);this.goalEditor.set(undefined);this.feedbackEditor.set(null);
    const sub=this.http.get<Workspace>('/api/v1/learning/'+encodeURIComponent(id)).subscribe({next:d=>this.data.set(d),error:()=>this.error.set('Arbeitsbereich nicht verfügbar oder keine Berechtigung.')});
+   cleanup(()=>sub.unsubscribe());
+  });
+  effect(cleanup=>{
+   const id=this.learner(),d=this.data(),tab=this.tab(),scope=this.feedbackScope(),offset=this.feedbackOffset();
+   this.feedbackRows.set([]);this.feedbackError.set('');this.feedbackLoading.set(false);
+   if(tab!=='feedback'||!d||d.learnerId!==id)return;
+   this.feedbackLoading.set(true);
+   const params:Record<string,string|number|boolean>={limit:this.feedbackPageSize,offset};
+   if(scope==='PLATFORM')params['platform']=true;else if(scope!=='ALL')params['taskId']=scope;
+   const sub=this.http.get<Feedback[]>('/api/v1/learning/'+encodeURIComponent(id)+'/feedback',{params}).subscribe({next:rows=>{this.feedbackRows.set(rows);this.feedbackLoading.set(false);},error:()=>{this.feedbackError.set('Feedback konnte nicht geladen werden.');this.feedbackLoading.set(false);}});
    cleanup(()=>sub.unsubscribe());
   });
  }
@@ -53,7 +64,9 @@ export class LearningWorkspaceComponent{
  canEdit(g:Goal){return !!this.data()?.mentor||g.perspective==='APPRENTICE'&&g.state==='PROPOSED';}
  goalsFor(p:string){return this.data()?.goals.filter(g=>g.perspective===p&&(!this.selectedSemester()||g.semester===this.selectedSemester()))??[];}
  taskFeedback(t:Task){return this.data()?.feedback.filter(f=>f.taskId===t.id)??[];}
- platformFeedback(){return this.data()?.feedback.filter(f=>!f.taskId)??[];}
+ filterFeedback(scope:string){this.feedbackOffset.set(0);this.feedbackScope.set(scope);}
+ showHistory(taskId:string){this.switchTab('feedback');this.filterFeedback(taskId);}
+ pageFeedback(delta:number){this.feedbackOffset.update(v=>Math.max(0,v+delta*this.feedbackPageSize));}
  changeTitle(id:string){return this.data()?.tasks.find(t=>t.id===id)?.title??this.data()?.goals.find(g=>g.id===id)?.title??'Eintrag';}
  label(status:string){return statuses[status]??status;}
  feedbackFor(taskId:string|null,kind:string,transition?:string,revision?:number){this.feedbackEditor.set({taskId,kind,transition,revision});this.message.set('');}
