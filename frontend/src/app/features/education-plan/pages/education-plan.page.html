@@ -1,11 +1,14 @@
-<section class="headline"><div><span class="eyebrow">HAUPTPLAN · BIVO 2021</span><h1>Ausbildungs-Kompass.</h1><p>Offizielle Kompetenzreferenzen mit betrieblichen Aufgaben verknüpfen. Alle Daten sind synthetisch.</p></div></section>
+<section class="journey-hero">
+  <div><span class="journey-kicker">DEIN LEHRPFAD · BIVO 2021</span><h1>Ausbildungs-Kompass.</h1><p>Entdecke deine Kompetenzwelten. Verknüpfe Projekte mit Lernzielen und finde die nächste passende Aufgabe.</p><span class="journey-tag">Synthetische Demo · Aufgabenabdeckung, keine Kompetenznoten</span></div>
+  <div class="journey-art" aria-hidden="true"></div>
+</section>
 <section class="panel plan-filters">
   <label for="plan-learner">Perspektive</label>
-  <select id="plan-learner" #l [value]="learner()" (change)="learner.set(l.value)"><option value="">Alle Demo-Lernenden (aggregiert)</option>
+  <select id="plan-learner" #l [value]="learner()" [disabled]="saving()" (change)="selectLearner(l.value)"><option value="">Alle Demo-Lernenden (aggregiert)</option>
     @for(person of learners();track person.id){<option [value]="person.id">{{person.name}} · Semester {{person.semester}}</option>}
   </select>
   <label for="plan-project">Projekt</label>
-  <select id="plan-project" #p [value]="project()" [disabled]="saving()" (change)="project.set(p.value);editingProject.set('')"><option value="">Alle Projekte / Aufgaben</option>
+  <select id="plan-project" #p [value]="project()" [disabled]="saving()" (change)="selectProject(p.value)"><option value="">Alle Projekte / Aufgaben</option>
     @for(item of projects;track item.key){<option [value]="item.key">{{item.name}}</option>}
   </select>
   <label class="plan-check"><input type="checkbox" [checked]="gapsOnly()" (change)="gapsOnly.set(!gapsOnly())">Nur unzugeordnete Kompetenzen</label>
@@ -18,11 +21,51 @@
     <article class="panel"><span>Ohne zugeordnete Aufgabe</span><strong>{{summary().total-summary().mapped}}</strong></article>
     <article class="panel"><span>Mit geprüftem Aufgabennachweis</span><strong>{{summary().verifiedEvidence}}</strong></article>
   </div>
+  @if(selectedLearner();as person){
+    <section class="panel journey-semesters"><div class="panel-heading"><h2>{{person.name}} · Dein Lehrpfad</h2><span class="soft-label">Semester {{person.semester}}/8</span></div>
+      <p>Fiktiver betrieblicher Beispielplan. Die Markierung zeigt das aktuelle Semester, keinen Abschluss.</p>
+      <div class="semester-track">
+        @for(step of roadmap;track $index){<div class="semester-step" [class.current]="person.semester===$index+1" [attr.aria-current]="person.semester===$index+1?'step':null"><strong>{{ $index+1 }}</strong><span>{{step}}</span>@if(person.semester===$index+1){<small>Aktuell</small>}</div>}
+      </div>
+    </section>
+  }
+  <section class="competence-worlds" aria-label="Kompetenzwelten">
+    @for(world of worlds();track world.code){
+      <button type="button" class="competence-world" [attr.data-area]="world.code" [disabled]="saving()" [attr.aria-pressed]="selectedArea()===world.code" (click)="selectArea(world.code)">
+        <span class="competence-art" aria-hidden="true"></span>
+        <span class="competence-copy"><span class="journey-kicker">WELT {{world.code}}</span><strong>{{world.name}}</strong>
+          <span>{{world.mapped}} / {{world.total}} Referenzen mit Aufgaben</span>
+          <span class="coverage-track" aria-hidden="true"><span [style.width.%]="world.total ? 100*world.mapped/world.total : 0"></span></span>
+          <small>{{world.verifiedEvidence}} mit geprüftem Aufgabennachweis · {{selectedArea()===world.code?'Alle Welten anzeigen':'Details anzeigen →'}}</small>
+        </span>
+      </button>
+    }
+  </section>
+  <section class="panel matrix-panel">
+    <div class="panel-heading"><div><h2>Team-Matrix · Aufgabenabdeckung</h2><p>Alle Demo-Lernenden, {{project() ? projectName(project()) : 'alle Projekte / Aufgaben'}}. Unabhängig von der oben gewählten Person.</p></div>
+      <button class="primary-button" type="button" [attr.aria-expanded]="matrixVisible()" (click)="matrixVisible.set(!matrixVisible())">{{matrixVisible()?'Matrix schliessen':'Matrix öffnen'}}</button>
+    </div>
+    @if(matrixVisible()){
+      @if(taskLoad()==='ready'){
+      <p class="matrix-legend"><span class="cell-gap">0 · keine Zuordnung</span><span class="cell-linked">Aufgabenlink</span><span class="cell-verified">Geprüfter Aufgabennachweis</span> Keine Kompetenzbewertung. Zelle wählen für persönliche Aufgaben.</p>
+      <div class="matrix-scroll" tabindex="0" aria-label="Horizontal scrollbare Kompetenzmatrix">
+        <table class="coverage-matrix"><thead><tr><th scope="col">Referenz</th>@for(person of learners();track person.id){<th scope="col">{{person.name}}<small>Semester {{person.semester}}</small></th>}</tr></thead>
+          <tbody>@for(item of matrix();track item.goal.code){<tr><th scope="row"><span class="plan-code">{{item.goal.code}}</span> {{item.goal.label}}</th>
+            @for(cell of item.cells;track cell.learner.id){<td><button type="button" [disabled]="saving()" class="matrix-cell" [class.cell-gap]="linkedCount(cell.coverage)===0" [class.cell-linked]="linkedCount(cell.coverage)>0" [class.cell-verified]="cell.coverage.verifiedTaskEvidence>0"
+              [attr.aria-label]="cell.learner.name+': '+item.goal.code+', '+linkedCount(cell.coverage)+' Aufgaben, '+cell.coverage.verifiedTaskEvidence+' geprüfte Nachweise'" (click)="drillDown(cell.learner.id,item.goal.area,item.goal.code)">{{linkedCount(cell.coverage)}} Aufgaben <small>{{cell.coverage.verifiedTaskEvidence}} geprüft</small></button></td>}
+          </tr>}</tbody>
+        </table>
+      </div>
+      } @else if(taskLoad()==='error'){<p role="alert">Aufgabendaten nicht verfügbar. Keine Aussage zur Aufgabenabdeckung im Team möglich.</p><button type="button" class="primary-button" (click)="changed.emit()">Erneut laden</button>}
+      @else {<p role="status">Aufgabendaten werden geladen …</p>}
+    }
+  </section>
   <p class="plan-note">Anzahl unterschiedlicher Referenzcodes, nicht Ausbildungsfortschritt oder bestätigte Kompetenz. Ein fehlender Link bedeutet keine Aussage über tatsächliches Vorwissen.</p>
   <section class="panel plan-coverage">
     <div class="panel-heading"><h2>Bildungsplan · Handlungskompetenzen</h2><span class="soft-label">{{data.version}}</span></div>
+    @if(selectedArea()){<button type="button" class="link-button" [disabled]="saving()" (click)="selectArea(selectedArea())">Alle Kompetenzwelten anzeigen</button>}
     <p>Kurze Navigationslabels, kein amtlicher Leistungszieltext. <a [href]="data.sourceIndex" target="_blank" rel="noopener noreferrer">Offizielle Quelle ↗</a></p>
-    @for (area of areas;track area.code){
+    @for (area of areas;track area.code){ @if(!selectedArea() || selectedArea()===area.code){
       <details open class="plan-area"><summary><span class="plan-letter">{{area.code}}</span> {{area.name}}</summary>
       @for(row of rows(area.code);track row.goal.code){
         <article class="plan-row">
@@ -33,7 +76,7 @@
         </article>
       } @empty {<p>Keine Lücken für diesen Filter.</p>}
       </details>
-    }
+    }}
   </section>
   @if(project()){
     <section class="panel plan-assign">
@@ -51,11 +94,15 @@
   }
   <section class="panel plan-assign">
     <div class="panel-heading"><h2>Projekte und Aufgaben zuordnen</h2></div>
+    @if(selectedGoal()){<p>Ausgewählte Referenz: <strong>{{selectedGoal()}}</strong> · <button type="button" class="link-button" [disabled]="saving()" (click)="selectedGoal.set('');activeTask.set(null)">Alle Aufgaben anzeigen</button></p>}
     <p>Wähle eine vorhandene Demo-Aufgabe. Eine Aufgabe kann mehrere Referenzen abdecken. Die Projektziele sind Planung; erst verknüpfte Aufgaben liefern Aufgabenabdeckung.</p>
+    @if(taskLoad()==='ready'){
     @for(task of filteredTasks();track task.id){
       <article class="task-line"><div><strong>{{task.title}}</strong><p>{{learnerName(task.learnerId)}} · {{projectName(task.projectKey)}} · {{task.goalCodes.join(', ') || 'Nicht zugeordnet'}}</p></div><button type="button" (click)="begin(task)" [disabled]="saving()">Zuordnung bearbeiten</button></article>
-    } @empty {<p>Keine Aufgaben für diese Auswahl. Lege zuerst eine Aufgabe im Berufsbildner-Cockpit an.</p>}
-    @if(activeTask();as task){
+    } @empty {<p>Keine verknüpften Aufgaben für diese Auswahl. Passe den Filter an oder lege im Berufsbildner-Cockpit eine Aufgabe an.</p>}
+    } @else if(taskLoad()==='error'){<p role="alert">Aufgaben konnten nicht geladen werden.</p><button type="button" class="link-button" (click)="changed.emit()">Erneut laden</button>}
+    @else {<p role="status">Aufgaben werden geladen …</p>}
+    @if(taskLoad()==='ready' ? activeTask() : null;as task){
       <section class="plan-editor" aria-label="Zuordnung bearbeiten">
         <h3>{{task.title}}</h3>
         <label for="mapping-project">Projekt</label>

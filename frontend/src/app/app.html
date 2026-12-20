@@ -32,7 +32,7 @@
   } @else if (view()==='activity') {
     <app-activity-page [learners]="learners()" />
   } @else if (view()==='plan') {
-    <app-education-plan [learners]="learners()" [tasks]="tasks()" [initialLearner]="learnerId()" (changed)="reload()" />
+    <app-education-plan [learners]="learners()" [tasks]="tasks()" [taskLoad]="taskLoad()" [initialLearner]="learnerId()" (changed)="reload()" />
   } @else if (view()==='mentor') {
     <section class="headline"><div><span class="eyebrow">BERUFSBILDNER-COCKPIT</span><h1>Lernfortschritt begleiten.</h1><p>Aufgaben zuweisen, Ziele zuordnen und Nachweise prüfen.</p></div><button type="button" class="primary-button" (click)="select('activity')">Tagesrückblick öffnen ↗</button></section>
     <section class="summary-grid" aria-label="Demo-Kennzahlen">

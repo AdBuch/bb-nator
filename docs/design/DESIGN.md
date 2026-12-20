@@ -15,3 +15,6 @@ Integrate learn-ai existing 18 lessons and 6 labs as versioned modules with cont
 - Home with six visual cards, open Git/SQL directly, preserve demo role switches and task flow, SMTP wrong/correct sequence and reset, back to home, AI/Journal views honestly marked previews.
 - Authenticated UI: learner and mentor access hub; admin/auditor-only roles do not inherit educational access. Existing session API remains unchanged.
 - Check at 2560×1440, 1920×1080, 1366×768 and 390×844, keyboard and reduced motion. Build and tests in CI. Preview imagery doesn't imply a real deployment or integration.
+
+## Education journey (v0.2 demo)
+Five clickable reference-world cards use the existing original art sheet, with high-contrast overlays and text task coverage. The eight-semester example journey highlights the selected learner's current semester, never presumed completion. A compact scrollable team matrix shows task links and reviewed task evidence for each demo learner; cell actions filter the individual plan and linked tasks. Colour is redundant with text/counts. No new external assets or dependencies.

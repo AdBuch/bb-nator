@@ -10,3 +10,20 @@ export function summarize(rows:readonly Coverage[]) {
    return { total:rows.length, mapped:rows.filter(r=>linkedCount(r)>0).length,
       completed:rows.filter(r=>r.done>0).length, verifiedEvidence:rows.filter(r=>r.verifiedTaskEvidence>0).length };
 }
+
+/** Matrix cells count linked tasks only; a reviewed task is not an assessment of competence. */
+export function coverageFor(goal:Goal,tasks:readonly MappedTask[]):Coverage {
+  const linked=tasks.filter(t=>t.goalCodes.includes(goal.code));
+  const count=(status:string)=>linked.filter(t=>t.status===status).length;
+  return {goal,assigned:count('ASSIGNED'),inProgress:count('IN_PROGRESS'),inReview:count('IN_REVIEW'),
+    done:count('DONE'),verifiedTaskEvidence:linked.filter(t=>t.status==='DONE'&&t.evidence==='VERIFIED').length};
+}
+
+export function learnerMatrix(goals:readonly Goal[],learners:readonly PlanLearner[],tasks:readonly MappedTask[],project:string) {
+  const groups=new Map(learners.map(l=>[l.id,tasks.filter(t=>t.learnerId===l.id&&(!project||t.projectKey===project))]));
+  return goals.map(goal=>({goal,cells:learners.map(learner=>({learner,coverage:coverageFor(goal,groups.get(learner.id)??[])}))}));
+}
+
+export function areaSummaries(rows:readonly Coverage[]) {
+  return areas.map(area=>({...area,...summarize(rows.filter(r=>r.goal.area===area.code))}));
+}
