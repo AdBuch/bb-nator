@@ -1,12 +1,19 @@
 <section class="panel zh-plan" aria-label="BBW Winterthur Modulplan">
- <div class="panel-heading zh-heading"><div><span class="eyebrow">SCHULE & ÜK · BBW WINTERTHUR</span><h2>Deine Lernorte im Überblick</h2><p>Referenzplan Informatiker EFZ, Applikationsentwicklung (BiVo 2021). Ergänzt den betrieblichen Lehrpfad.</p></div><span class="zh-tag">24 Schulmodule · 7 ÜK-Referenzen</span></div>
+ <div class="panel-heading zh-heading"><div><span class="eyebrow">SCHULE & ÜK · BBW WINTERTHUR</span><h2>{{editable()?'Individuellen BBW-Plan konfigurieren':'Deine Lernorte im Überblick'}}</h2><p>Referenzplan Informatiker EFZ, Applikationsentwicklung (BiVo 2021). Ergänzt den betrieblichen Lehrpfad.</p></div><span class="zh-tag">24 Schulmodule · 7 ÜK-Referenzen</span></div>
+ @if(learnerId()){
+  @if(status()==='loading'){<p role="status">Individueller Plan wird geladen …</p>}
+  @else if(status()==='error'){<p role="alert">Individueller Plan nicht verfügbar. Die Vorschau ersetzt keine Zuweisung.</p><button type="button" class="link-button" (click)="reload()">Erneut laden</button>}
+  @else if(assigned();as c){<p><strong>Zugewiesener Plan:</strong> BBW {{c.start}}–{{c.end}} · Version {{c.version}} @if(!matching()){· Andere Referenz in Vorschau.}</p>}
+  @else {<p>Noch kein individueller Plan zugewiesen.</p>}
+ }
+ @if(editable()){<p>Nur fiktive Demo-Profile. Der offizielle BBW-Plan bleibt unverändert; individuelle Semester gelten ausschliesslich als Planungsentscheidung.</p>}
  <div class="zh-sources">
   <div><strong>{{schoolSource.publisher}}</strong><small>Version {{selectedCohort().version}} · {{schoolSource.versionDate}} · Seite {{selectedCohort().page}}</small><a [href]="sourceUrl()" target="_blank" rel="noopener noreferrer">Original-Modulplan ↗</a></div>
   <div><label for="bbw-cohort"><strong>Lehrbeginn · Referenz auswählen</strong></label>
-   <select id="bbw-cohort" #cohort [value]="selectedCohort().id" (change)="selectCohort(cohort.value)">
+   <select id="bbw-cohort" #cohort [value]="selectedCohort().id" [disabled]="saving() || (editable() && (!learnerId() || status()!=='ready'))" (change)="selectCohort(cohort.value)">
     @for(c of cohorts;track c.id){<option [value]="c.id">{{c.start}}–{{c.end}} · Version {{c.version}}</option>}
    </select>
-   <small>Voreinstellung: neuester publizierter Plan. Keine automatisch aus dem Profil abgeleitete Kohortenzuordnung.</small>
+   <small>Zugewiesene Version wird beim Laden angezeigt; andere Versionen können betrachtet werden.</small>
   </div>
  </div>
  <p class="zh-warning">Die BBW gruppiert Module nach Lehrjahr (Semesterpaar); Verschiebungen innerhalb des Schuljahrs sind möglich. ÜK-Zuteilungen und Termine separat bestätigen. Das aktuelle Profilsemester ist Orientierung, kein Kompetenznachweis.</p>
@@ -21,15 +28,26 @@
    <section class="zh-semester">
     <h4>Berufsfachschule · Informatikkompetenzen</h4>
     <div class="zh-semesters">
-    @for(m of school(year);track m.code){<div class="zh-module"><strong>M{{m.code}}</strong><span>{{m.label}}</span></div>}
+    @for(m of school(year);track m.code){<div class="zh-module"><strong>M{{m.code}}</strong><span>{{m.label}}</span>@if(editable() && personalPlan()){
+      <label class="zh-override"><span>Individuell</span><select #s [attr.aria-label]="'Geplantes Semester M'+m.code" [value]="planned(m.code)?.toString()??''" [disabled]="saving()" (change)="changeSemester(m.code,s.value)"><option value="">Referenz</option>@for(sem of semesterOptions;track sem){<option [value]="sem.toString()">Sem. {{sem}}</option>}</select></label>
+    } @else if(planned(m.code);as sem){<small>Individuell: Sem. {{sem}}</small>}</div>}
     </div>
    </section>
    <section class="zh-course"><h4>ÜK · Referenz dieses Lehrjahres</h4>
-    @for(m of courses(year);track m.code){<div class="zh-module"><strong>M{{m.code}}</strong><span>{{m.label}}</span></div>}
+    @for(m of courses(year);track m.code){<div class="zh-module"><strong>M{{m.code}}</strong><span>{{m.label}}</span>@if(editable() && personalPlan()){
+      <label class="zh-override"><span>Individuell</span><select #s [attr.aria-label]="'Geplantes Semester M'+m.code" [value]="planned(m.code)?.toString()??''" [disabled]="saving()" (change)="changeSemester(m.code,s.value)"><option value="">Referenz</option>@for(sem of semesterOptions;track sem){<option [value]="sem.toString()">Sem. {{sem}}</option>}</select></label>
+    } @else if(planned(m.code);as sem){<small>Individuell: Sem. {{sem}}</small>}</div>}
     @empty{<p>Keine ÜK-Module für dieses Lehrjahr in der BBW-Referenz.</p>}
    </section>
   </article>
  }
  </div>
+ @if(plannedRows().length){
+ <section class="zh-course"><h4>Individuell geplante Semester · alle Lehrjahre</h4>@for(m of plannedRows();track m.moduleCode){<div class="zh-module"><strong>M{{m.moduleCode}}</strong><span>Semester {{m.semester}}</span>@if(editable()){<button type="button" class="link-button" [disabled]="saving()" (click)="changeSemester(m.moduleCode,'')">Zurücksetzen</button>}</div>}</section>
+ }
+ @if(editable()){
+ <div class="task-actions"><button type="button" class="primary-button" [disabled]="!personalPlan()||saving()||status()!=='ready'" (click)="save()">{{saving()?'Speichert …':'BBW-Plan speichern'}}</button><button type="button" [disabled]="saving()" (click)="reload()">Änderungen verwerfen / neu laden</button></div>
+ <p role="status" aria-live="polite">{{notice()}}</p>
+ }
  <p class="zh-foot">Kurze Navigationslabels. Kein individueller Stundenplan; Reihenfolge, Unterrichtsform, tatsächliche ÜK-Buchungen, Resultate und fachliche Leistungsziel-Verknüpfungen bleiben separat.</p>
 </section>

@@ -73,6 +73,8 @@
           }
         </section>
       </div>
+      <section class="panel"><h2>Schul- und ÜK-Planung · Demo</h2><label for="bbw-learner">Lernende Person</label><select id="bbw-learner" #bbwLearner [value]="learnerId()" (change)="learnerId.set(bbwLearner.value)">@for(l of learners();track l.id){<option [value]="l.id">{{l.name}} · Semester {{l.semester}}</option>}</select></section>
+      <app-zurich-module-plan [learnerId]="learnerId()" [semester]="currentSemester()" [editable]="true" />
       <section class="panel task-panel"><h2>Aufgaben & Reviews</h2>
         @for (task of tasks();track task.id) {
           <article class="task-line"><div><strong>{{ task.title }}</strong><p>{{ name(task.learnerId) }} · {{ task.learningGoal }}</p><small>{{ task.status }} · Evidenz: {{ task.evidence }} · Soll: {{ formatEffort(task.plannedMinutes) }} · BiVo: {{task.goalCodes.join(', ') || 'Nicht zugeordnet'}}</small></div>

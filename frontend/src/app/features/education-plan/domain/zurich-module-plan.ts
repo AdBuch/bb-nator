@@ -59,3 +59,13 @@ export const bbwCourseModules:readonly CourseModule[]=[
  {code:'335',label:'Mobile Apps',year:3}
 ];
 export function coursesForYear(year:TrainingYear){return bbwCourseModules.filter(m=>m.year===year);}
+
+export interface ModuleOverride{moduleCode:string;semester:number;}
+export interface BbwPersonalPlan{cohortId:string|null;revision:number;overrides:readonly ModuleOverride[];}
+export function overrideSemester(rows:readonly ModuleOverride[],code:string):number|null{
+ return rows.find(r=>r.moduleCode===code)?.semester??null;
+}
+export function withOverride(rows:readonly ModuleOverride[],code:string,semester:number|null):readonly ModuleOverride[]{
+ const remaining=rows.filter(r=>r.moduleCode!==code);
+ return semester===null?remaining:[...remaining,{moduleCode:code,semester}];
+}
