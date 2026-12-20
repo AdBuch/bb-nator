@@ -37,6 +37,75 @@ public class LearningGateway implements LearningService.Repository {
   if(!mentor)throw new Denied();
   return true;
  }
+ private static final String ALLOWED="""
+  WITH allowed AS (
+   SELECT u.id,u.display_name,p.semester,u.id=? AS self
+   FROM app_user u LEFT JOIN pilot_apprentice_profile p ON p.tenant_id=u.tenant_id AND p.user_id=u.id
+   WHERE u.tenant_id=? AND u.active
+    AND EXISTS(SELECT 1 FROM role_assignment r WHERE r.tenant_id=u.tenant_id AND r.user_id=u.id AND r.role='APPRENTICE')
+    AND ((? AND u.id=?) OR (? AND EXISTS(SELECT 1 FROM mentor_assignment m
+      WHERE m.tenant_id=u.tenant_id AND m.mentor_id=? AND m.apprentice_id=u.id)))
+  )
+  """;
+ private Object[] overviewArgs(SignedInUser a,boolean self,boolean mentor,Object... rest){
+  var params=new ArrayList<Object>(List.of(a.userId(),a.tenantId(),self,a.userId(),mentor,a.userId()));
+  Collections.addAll(params,rest);return params.toArray();
+ }
+ @Override @Transactional(readOnly=true)
+ public Overview overview(SignedInUser a,LocalDate day,int offset){
+  if(a==null)throw new Denied();TenantScope.bind(jdbc,a.tenantId());
+  boolean self=role(a,a.userId(),"APPRENTICE"),mentor=role(a,a.userId(),"MENTOR","BB_LEAD");
+  if(!self&&!mentor)throw new Denied();
+  var learners=jdbc.query(ALLOWED+"""
+   SELECT l.id,l.display_name,l.semester,l.self,
+     (SELECT count(*) FROM learning_task t WHERE t.tenant_id=? AND t.learner_id=l.id AND t.status IN ('ASSIGNED','IN_PROGRESS','BLOCKED','IN_REVIEW')),
+     (SELECT count(*) FROM learning_task t WHERE t.tenant_id=? AND t.learner_id=l.id AND t.status='IN_REVIEW'),
+     (SELECT count(*) FROM learning_task t WHERE t.tenant_id=? AND t.learner_id=l.id AND t.status='BLOCKED'),
+     (SELECT count(*) FROM (
+       SELECT r.code FROM learning_task_reference r JOIN learning_task t ON t.id=r.task_id AND t.tenant_id=r.tenant_id AND t.learner_id=r.learner_id
+        WHERE r.tenant_id=? AND r.learner_id=l.id AND t.status<>'DRAFT'
+       UNION
+       SELECT g.reference_code FROM learning_task_goal link JOIN learning_goal g ON g.id=link.goal_id AND g.tenant_id=link.tenant_id AND g.learner_id=link.learner_id
+        JOIN learning_task t ON t.id=link.task_id AND t.tenant_id=link.tenant_id AND t.learner_id=link.learner_id
+        WHERE link.tenant_id=? AND link.learner_id=l.id AND t.status<>'DRAFT' AND g.reference_code IS NOT NULL
+     ) refs),
+     (SELECT COALESCE(sum(t.planned_minutes),0) FROM learning_task t WHERE t.tenant_id=? AND t.learner_id=l.id AND t.status IN ('ASSIGNED','IN_PROGRESS','BLOCKED','IN_REVIEW'))
+   FROM allowed l ORDER BY l.display_name,l.id
+   """,(r,n)->new LearnerSummary(r.getObject(1,UUID.class),r.getString(2),r.getObject(3,Integer.class),r.getBoolean(4),r.getInt(5),r.getInt(6),r.getInt(7),r.getInt(8),r.getLong(9)),overviewArgs(a,self,mentor,a.tenantId(),a.tenantId(),a.tenantId(),a.tenantId(),a.tenantId(),a.tenantId()));
+  var next=taskPreviews(a,self,mentor,false);
+  var reviews=taskPreviews(a,self,mentor,true);
+  var zone=java.time.ZoneId.of("Europe/Zurich");
+  var start=java.sql.Timestamp.from(day.atStartOfDay(zone).toInstant());
+  var end=java.sql.Timestamp.from(day.plusDays(1).atStartOfDay(zone).toInstant());
+  var events=jdbc.query(ALLOWED+"""
+   SELECT * FROM (
+    SELECT l.id AS learner_id,l.display_name AS learner_name,l.self,
+      t.id AS task_id,COALESCE(t.title,g.title,'Lernplan') AS title,c.action,actor.display_name AS actor_name,c.happened_at AS occurred_at,c.id AS event_id
+    FROM learning_change c JOIN allowed l ON l.id=c.learner_id
+    JOIN app_user actor ON actor.id=c.actor_id AND actor.tenant_id=c.tenant_id
+    LEFT JOIN learning_task t ON t.id=c.target_id AND t.learner_id=c.learner_id AND t.tenant_id=c.tenant_id
+    LEFT JOIN learning_goal g ON g.id=c.target_id AND g.learner_id=c.learner_id AND g.tenant_id=c.tenant_id
+    WHERE c.tenant_id=? AND c.happened_at>=? AND c.happened_at<?
+     AND (NOT l.self OR (c.action NOT LIKE 'TASK_DRAFT%' AND (t.id IS NULL OR t.status<>'DRAFT')))
+    UNION ALL
+    SELECT l.id,l.display_name,l.self,t.id,COALESCE(t.title,'Plattform-Feedback'),'FEEDBACK_'||f.kind,actor.display_name,f.created_at,f.id
+    FROM learning_feedback f JOIN allowed l ON l.id=f.learner_id
+    JOIN app_user actor ON actor.id=f.author_id AND actor.tenant_id=f.tenant_id
+    LEFT JOIN learning_task t ON t.id=f.task_id AND t.learner_id=f.learner_id AND t.tenant_id=f.tenant_id
+    WHERE f.tenant_id=? AND f.created_at>=? AND f.created_at<?
+     AND (NOT l.self OR t.id IS NULL OR t.status<>'DRAFT')
+   ) events ORDER BY occurred_at DESC,event_id DESC LIMIT 101 OFFSET ?
+   """,(r,n)->new Activity(r.getObject(1,UUID.class),r.getString(2),r.getBoolean(3),r.getObject(4,UUID.class),r.getString(5),r.getString(6),r.getString(7),r.getTimestamp(8).toInstant()),overviewArgs(a,self,mentor,a.tenantId(),start,end,a.tenantId(),start,end,offset));
+  return new Overview(day,learners,next,reviews,events.stream().limit(100).toList(),events.size()>100);
+ }
+ private List<TaskPreview> taskPreviews(SignedInUser a,boolean self,boolean mentor,boolean review){
+  return jdbc.query(ALLOWED+"""
+   SELECT l.id,l.display_name,l.self,t.id,t.title,t.project_key,t.status,t.planned_minutes,t.due_date
+   FROM learning_task t JOIN allowed l ON l.id=t.learner_id
+   WHERE t.tenant_id=? AND ((? AND t.status='IN_REVIEW') OR (NOT ? AND t.status IN ('ASSIGNED','IN_PROGRESS','BLOCKED')))
+   ORDER BY CASE t.status WHEN 'BLOCKED' THEN 0 WHEN 'IN_PROGRESS' THEN 1 ELSE 2 END,t.due_date NULLS LAST,t.id LIMIT 8
+   """,(r,n)->new TaskPreview(r.getObject(1,UUID.class),r.getString(2),r.getBoolean(3),r.getObject(4,UUID.class),r.getString(5),r.getString(6),Status.valueOf(r.getString(7)),r.getInt(8),r.getObject(9,LocalDate.class)),overviewArgs(a,self,mentor,a.tenantId(),review,review));
+ }
  private void mentor(SignedInUser a,UUID learner){if(!access(a,learner,true))throw new Denied();}
  private List<Goal> goals(SignedInUser a,UUID learner){
   return jdbc.query("SELECT id,perspective,title,reference_code,semester,due_date,state,revision FROM learning_goal WHERE tenant_id=? AND learner_id=? ORDER BY semester,id",LearningGateway::goal,a.tenantId(),learner);

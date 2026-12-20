@@ -16,7 +16,7 @@
 | Release-Konsolidierung | PRs #22–26 gemergt; Release-CI grün |
 | Dev-Pilot Identität/Datenschutz | Rollen, Mentorzuweisung, BBW-Kohorte/Semester und Audit-Metadaten in PR #27; [Collab-Runbook](process/COLLAB_DEV_PILOT.md) |
 
-| Lernprozess 4–6 | Geschützter Dev-Pilot: 7 Perspektiven, Aufgaben, Lernenden-Workspace und Feedback im Feature-PR. |
+| Lernprozess 4–6 | Geschützter Dev-Pilot: 7 Perspektiven, Aufgaben, Lernenden-Workspace, Feedback, echte Home-Aufgabenvorschau, Teamübersicht und Tagesrückblick im Feature-PR. |
 
 ## Releases
 

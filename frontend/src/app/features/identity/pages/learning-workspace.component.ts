@@ -13,6 +13,8 @@ export class LearningWorkspaceComponent{
  private http=inject(HttpClient);
  learner=input.required<string>(); learnerName=input.required<string>(); semester=input<number|null>(null);
  section=input<'tasks'|'plan'|'feedback'>('tasks');
+ targetTask=input<string|null>(null);
+ focusTask=signal<string|null>(null);
  sectionChange=output<'tasks'|'plan'|'feedback'>();
  data=signal<Workspace|null>(null);error=signal('');busy=signal(false);refresh=signal(0);
  tab=signal<'tasks'|'plan'|'feedback'>('tasks');filter=signal('ALL');selectedSemester=signal(0);
@@ -25,12 +27,13 @@ export class LearningWorkspaceComponent{
  goalTitle=signal('');goalSource=signal('COMPANY');goalReference=signal('');goalTerm=signal(1);goalDate=signal('');goalState=signal('PLANNED');
  message=signal('');version=signal('');
  feedbackScope=signal('ALL');feedbackOffset=signal(0);feedbackPageSize=50;feedbackRows=signal<Feedback[]>([]);feedbackLoading=signal(false);feedbackError=signal('');
- tasks=computed(()=>this.data()?.tasks.filter(t=>(this.filter()==='ALL'||t.status===this.filter())&&(!this.selectedSemester()||t.semester===this.selectedSemester()))??[]);
+ tasks=computed(()=>this.data()?.tasks.filter(t=>(!this.focusTask()||t.id===this.focusTask())&&(this.filter()==='ALL'||t.status===this.filter())&&(!this.selectedSemester()||t.semester===this.selectedSemester()))??[]);
  mapped=computed(()=>mappedReferences(this.data()?.tasks??[],this.data()?.goals??[]));
  active=computed(()=>this.data()?.tasks.filter(t=>['ASSIGNED','IN_PROGRESS','BLOCKED'].includes(t.status)).length??0);
  reviews=computed(()=>this.data()?.tasks.filter(t=>t.status==='IN_REVIEW').length??0);
  plannedMinutes=computed(()=>this.data()?.tasks.filter(t=>!['DRAFT','DONE'].includes(t.status)).reduce((s,t)=>s+t.plannedMinutes,0)??0);
  constructor(){
+  effect(()=>{const target=this.targetTask();this.focusTask.set(target);if(target){this.filter.set('ALL');this.selectedSemester.set(0);}});
   effect(()=>{const section=this.section();this.tab.set(section);this.taskEditor.set(undefined);this.goalEditor.set(undefined);this.feedbackEditor.set(null);});
   effect(cleanup=>{
    const id=this.learner();this.refresh();

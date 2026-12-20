@@ -51,18 +51,25 @@
   <div class="world-bottom">
     <section class="world-mini">
       <div class="world-section-title"><h2>{{ mentor() ? 'Aufgaben planen' : 'Deine nächsten Aufgaben' }}</h2></div>
-      <p>{{ taskCount() === null ? 'Geschützte Aufgabendaten werden noch nicht geladen.' : taskCount() + ' offene Demo-Aufgaben' }}</p>
+      @if(demo()){<p>{{taskCount()===null?'Aufgaben nicht verfügbar.':taskCount()+' offene Demo-Aufgaben'}}</p>}
+      @else if(overviewLoading()){<p role="status">Aufgaben werden geladen …</p>}
+      @else if(overviewError()){<p role="alert">{{overviewError()}}</p>}
+      @else if(overview();as o){<div class="world-task-preview">@for(t of o.nextTasks.slice(0,4);track t.taskId){<button type="button" (click)="openTask.emit(t)"><strong>{{t.title}}</strong><small>{{t.learnerName}} · {{taskLabels[t.status]??t.status}} · {{t.plannedMinutes}} min</small></button>}@empty{<p>Keine offenen Missionen.</p>}</div>}
       <button type="button" class="world-secondary" (click)="go('missions')">Aufgaben öffnen ↗</button>
     </section>
     <section class="world-mini">
       <div class="world-section-title"><h2>Peer Reviews</h2></div>
-      <p>{{ reviewCount() === null ? 'Review-Integration in Vorbereitung.' : reviewCount() + ' Demo-Aufgaben zur Prüfung' }}</p>
+      @if(demo()){<p>{{reviewCount()===null?'Reviews nicht verfügbar.':reviewCount()+' Demo-Aufgaben zur Prüfung'}}</p>}
+      @else if(overviewLoading()){<p role="status">Reviews werden geladen …</p>}
+      @else if(overviewError()){<p>Reviews nicht verfügbar.</p>}
+      @else if(overview();as o){<div class="world-task-preview">@for(t of o.reviews.slice(0,4);track t.taskId){<button type="button" (click)="openTask.emit(t)"><strong>{{t.title}}</strong><small>{{t.learnerName}} · Review</small></button>}@empty{<p>Keine Aufgaben im Review.</p>}</div>}
       <button type="button" class="world-secondary" (click)="go('reviews')">Reviews öffnen ↗</button>
     </section>
     <section class="world-mini world-mentor-mini">
       <div class="world-section-title"><h2>✦ AI Mentor</h2><span class="world-chip">Geplant</span></div>
       <p>Kontextbezogene Denkanstösse statt fertiger Lösungen. Noch keine Modellanbindung.</p>
       <button type="button" class="world-secondary" (click)="go('ai')">AI Learning ansehen ↗</button>
+      @if(!demo()){<button type="button" class="world-secondary" (click)="openActivity.emit()">Tagesrückblick ↗</button>}
     </section>
   </div>
 </section>

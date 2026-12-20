@@ -23,6 +23,14 @@ public final class LearningService {
  public record Performance(String id,String competence,String text,int kLevel,int page) {}
  @Protection(Protection.Level.B)
  public record Workspace(UUID learnerId,boolean mentor,String versionKey,List<Version> versions,List<Performance> performanceGoals,List<BivoReferenceIndex.Goal> references,List<Goal> goals,List<Task> tasks,List<Feedback> feedback,List<Change> changes) implements PersonalRecord {}
+ @Protection(Protection.Level.B)
+ public record LearnerSummary(UUID learnerId,String name,Integer semester,boolean self,int open,int review,int blocked,int mapped,long plannedMinutes) implements PersonalRecord {}
+ @Protection(Protection.Level.B)
+ public record TaskPreview(UUID learnerId,String learnerName,boolean self,UUID taskId,String title,String projectKey,Status status,int plannedMinutes,LocalDate dueDate) implements PersonalRecord {}
+ @Protection(Protection.Level.B)
+ public record Activity(UUID learnerId,String learnerName,boolean self,UUID taskId,String title,String action,String actorName,Instant occurredAt) implements PersonalRecord {}
+ @Protection(Protection.Level.B)
+ public record Overview(LocalDate day,List<LearnerSummary> learners,List<TaskPreview> nextTasks,List<TaskPreview> reviews,List<Activity> activity,boolean activityHasMore) implements PersonalRecord {}
  public record GoalDraft(Perspective perspective,String title,String referenceCode,Integer semester,LocalDate dueDate) {}
  public record GoalEdit(String title,String referenceCode,Integer semester,LocalDate dueDate,String state,Integer revision) {}
  public record TaskDraft(String title,String purpose,String criteria,String projectKey,Integer plannedMinutes,Integer semester,LocalDate dueDate,List<String> referenceCodes,List<UUID> goalIds,boolean assign) {}
@@ -31,6 +39,7 @@ public final class LearningService {
  public record FeedbackDraft(UUID taskId,Kind kind,String message) {}
  public interface Repository {
   Workspace workspace(SignedInUser actor,UUID learner);
+  Overview overview(SignedInUser actor,LocalDate day,int offset);
   Goal createGoal(SignedInUser actor,UUID learner,GoalDraft draft);
   Goal editGoal(SignedInUser actor,UUID learner,UUID id,GoalEdit edit);
   void pin(SignedInUser actor,UUID learner,String version);
@@ -46,6 +55,7 @@ public final class LearningService {
  private static void semester(Integer value){if(value==null||value<1||value>8)throw new IllegalArgumentException();}
  private static String reference(String code){if(code==null||code.isBlank())return null;if(!BivoReferenceIndex.CODES.contains(code))throw new IllegalArgumentException();return code;}
  public Workspace workspace(SignedInUser a,UUID learner){return repo.workspace(a,learner);}
+ public Overview overview(SignedInUser a,LocalDate day,int offset){if(offset<0||offset>100000)throw new IllegalArgumentException();return repo.overview(a,day==null?LocalDate.now(ZoneId.of("Europe/Zurich")):day,offset);}
  public Goal create(SignedInUser a,UUID learner,GoalDraft d){if(d==null||d.perspective()==null)throw new IllegalArgumentException();semester(d.semester());return repo.createGoal(a,learner,new GoalDraft(d.perspective(),text(d.title(),160),reference(d.referenceCode()),d.semester(),d.dueDate()));}
  public Goal edit(SignedInUser a,UUID learner,UUID id,GoalEdit d){if(d==null||d.revision()==null||d.revision()<0||d.state()==null||!Set.of("PROPOSED","PLANNED","ARCHIVED").contains(d.state()))throw new IllegalArgumentException();semester(d.semester());return repo.editGoal(a,learner,id,new GoalEdit(text(d.title(),160),reference(d.referenceCode()),d.semester(),d.dueDate(),d.state(),d.revision()));}
  public void pin(SignedInUser a,UUID learner,String version){repo.pin(a,learner,text(version,80));}

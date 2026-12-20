@@ -32,6 +32,7 @@
  <div class="learn-semesters"><button type="button" [class.active]="selectedSemester()===0" (click)="selectedSemester.set(0)">Alle Semester</button>@for(s of semesters;track s){<button type="button" [class.active]="selectedSemester()===s" (click)="selectedSemester.set(s)">S{{s}}</button>}</div>
  @if(tab()==='tasks'){
   <div class="learn-heading"><div><h3>{{d.mentor?'Aufgaben-Cockpit':'Meine Missionen'}}</h3><p>Aufgaben erledigen und nachvollziehbar Rückmeldung erhalten.</p></div>@if(d.mentor){<button type="button" class="learn-primary" (click)="newTask()">+ Lernaufgabe</button>}</div>
+  @if(focusTask()){<button type="button" (click)="focusTask.set(null)">← Alle Aufgaben anzeigen</button>}
   <div class="learn-filters"><button type="button" [class.active]="filter()==='ALL'" (click)="filter.set('ALL')">Alle</button>@for(s of ['DRAFT','ASSIGNED','IN_PROGRESS','BLOCKED','IN_REVIEW','DONE'];track s){@if(d.mentor||s!=='DRAFT'){<button type="button" [class.active]="filter()===s" (click)="filter.set(s)">{{label(s)}}</button>}}</div>
   @if(taskEditor()!==undefined){
    <form class="learn-form" (submit)="saveTask($event,false)"><h3>{{taskEditor()?'Entwurf bearbeiten':'Neue Lernaufgabe'}}</h3>

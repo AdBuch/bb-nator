@@ -175,6 +175,35 @@ class PilotAccessIntegrationTest {
   mvc.perform(write(post("/api/v1/pilot/assignments/revoke"),lead,pair(mentor,learner))).andExpect(status().isNoContent());
   mvc.perform(get(base).session(mentor.session())).andExpect(status().isForbidden());
  }
+ @Test void overviewUsesLiveAssignmentsAndZurichDay()throws Exception{
+  Person lead=person("overview-one","lead",Role.BB_LEAD),mentor=person("overview-one","mentor",Role.MENTOR);
+  Person one=person("overview-one","one",Role.APPRENTICE),two=person("overview-one","two",Role.APPRENTICE);
+  Person hidden=person("overview-one","hidden",Role.APPRENTICE),foreign=person("overview-two","foreign",Role.APPRENTICE);
+  Person auditor=person("overview-one","auditor",Role.AUDITOR);
+  String path="/api/v1/learning/overview",assign="/api/v1/pilot/assignments";
+  mvc.perform(get(path).session(mentor.session())).andExpect(status().isOk()).andExpect(jsonPath("$.learners.length()").value(0));
+  mvc.perform(get(path).session(auditor.session())).andExpect(status().isForbidden());
+  mvc.perform(write(post(assign),lead,pair(mentor,one))).andExpect(status().isNoContent());
+  mvc.perform(write(post(assign),lead,pair(mentor,two))).andExpect(status().isNoContent());
+  String task="{\"title\":\"SMTP-Tests\",\"purpose\":\"Testen lernen\",\"criteria\":\"Tests erklären\",\"projectKey\":\"MAILMARMOT\",\"plannedMinutes\":120,\"semester\":1,\"referenceCodes\":[\"g6\"],\"goalIds\":[],\"assign\":true}";
+  for(Person l:List.of(one,two))mvc.perform(write(post("/api/v1/learning/"+l.id()+"/tasks"),mentor,task)).andExpect(status().isOk());
+  mvc.perform(write(post("/api/v1/learning/"+one.id()+"/tasks"),mentor,task.replace("true","false").replace("SMTP-Tests","Privater Entwurf"))).andExpect(status().isOk());
+  UUID taskId=jdbc.queryForObject("SELECT id FROM learning_task WHERE tenant_id=? AND learner_id=? AND status='ASSIGNED'",UUID.class,"overview-one",one.id());
+  // 25 October 2026 has 25 hours in Zurich. Events just outside the day are excluded.
+  for(String instant:List.of("2026-10-24T21:59:59Z","2026-10-24T22:00:00Z","2026-10-25T22:59:59Z","2026-10-25T23:00:00Z")){
+   jdbc.update("INSERT INTO learning_change(id,tenant_id,learner_id,actor_id,target_id,action,revision,happened_at) VALUES(?,?,?,?,?,?,?,?)",UUID.randomUUID(),"overview-one",one.id(),one.id(),taskId,"TASK_IN_PROGRESS",1,java.sql.Timestamp.from(java.time.Instant.parse(instant)));
+  }
+  var result=mvc.perform(get(path).session(mentor.session()).param("day","2026-10-25")).andExpect(status().isOk())
+    .andExpect(jsonPath("$.learners.length()").value(2)).andExpect(jsonPath("$.nextTasks.length()").value(2))
+    .andExpect(jsonPath("$.learners[0].mapped").value(1)).andExpect(jsonPath("$.learners[0].plannedMinutes").value(120))
+    .andExpect(jsonPath("$.activity.length()").value(2)).andExpect(jsonPath("$.activity[0].actorName").value("one")).andReturn().getResponse().getContentAsString();
+  assertThat(result).doesNotContain(hidden.id().toString(),foreign.id().toString(),"Privater Entwurf");
+  mvc.perform(get(path).session(one.session()).param("day","2026-10-25")).andExpect(status().isOk())
+    .andExpect(jsonPath("$.learners.length()").value(1)).andExpect(jsonPath("$.learners[0].self").value(true)).andExpect(jsonPath("$.nextTasks.length()").value(1));
+  mvc.perform(get(path).session(hidden.session()).param("day","2026-10-25")).andExpect(status().isOk()).andExpect(jsonPath("$.activity.length()").value(0));
+  mvc.perform(write(post(assign+"/revoke"),lead,pair(mentor,one))).andExpect(status().isNoContent());
+  mvc.perform(get(path).session(mentor.session()).param("day","2026-10-25")).andExpect(status().isOk()).andExpect(jsonPath("$.learners.length()").value(1)).andExpect(jsonPath("$.activity.length()").value(0));
+ }
  @Test void pilotDataRecordsHaveProtectionClass(){
   Arrays.stream(PilotAccessService.class.getDeclaredClasses())
    .filter(type -> type.isRecord() && PilotAccessService.PersonalRecord.class.isAssignableFrom(type))

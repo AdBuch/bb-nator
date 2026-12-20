@@ -46,7 +46,7 @@
     <button type="submit" class="primary-button" [disabled]="busy()">Profil speichern</button><button type="button" (click)="selected.set(null)" [disabled]="busy()">Abbrechen</button>
    </form>}
    <p>Semester und Module sind Planungsreferenzen, keine Kompetenznachweise. Noten und Dokumente sind nicht freigeschaltet.</p>
-   @if(activeProfile();as selectedProfile){<app-learning-workspace [learner]="selectedProfile.id" [learnerName]="selectedProfile.displayName" [semester]="selectedProfile.semester" [section]="section()" (sectionChange)="sectionChange.emit($event)"/>}
+   @if(activeProfile();as selectedProfile){<app-learning-workspace [learner]="selectedProfile.id" [learnerName]="selectedProfile.displayName" [semester]="selectedProfile.semester" [section]="section()" [targetTask]="selectedTask()" (sectionChange)="sectionChange.emit($event)"/>}
  }
  }
 </section>

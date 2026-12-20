@@ -1,5 +1,7 @@
-import { Component, computed, inject, signal } from '@angular/core';
-import { HttpErrorResponse } from '@angular/common/http';
+import { Component, computed, effect, inject, signal } from '@angular/core';
+import {LearningOverviewComponent} from './learning-overview.component';
+import {Overview,WorkspaceTarget} from './learning-overview';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { catchError, finalize, map, of } from 'rxjs';
 import { PilotWorkspaceComponent } from './pilot-workspace.component';
 import { SessionApi } from '../infrastructure/session-api';
@@ -12,7 +14,7 @@ import { DailyPuzzlesPage } from '../../daily-puzzles/pages/daily-puzzles.page';
 
 @Component({
   selector:'app-session-page',
-  imports:[PilotWorkspaceComponent, DailyPuzzlesPage, WorldHomeComponent, WorldLabComponent, WorldPreviewComponent],
+  imports:[LearningOverviewComponent,PilotWorkspaceComponent, DailyPuzzlesPage, WorldHomeComponent, WorldLabComponent, WorldPreviewComponent],
   styleUrl: './session.page.css',
   template: `
     <div [class.shell]="user()!==null" [class.worlds-shell]="user()!==null" [class.session-shell]="user()!==null">
@@ -26,6 +28,7 @@ import { DailyPuzzlesPage } from '../../daily-puzzles/pages/daily-puzzles.page';
           <button type="button" [class.selected]="isWorkspace()&&workspaceTab()==='tasks'" [attr.aria-pressed]="isWorkspace()&&workspaceTab()==='tasks'" (click)="openWorkspace('tasks')">⚑ <span>{{access().mentor?'Missionen / Aufgaben':'Meine Missionen'}}</span></button>
           <button type="button" [class.selected]="isWorkspace()&&workspaceTab()==='plan'" [attr.aria-pressed]="isWorkspace()&&workspaceTab()==='plan'" (click)="openWorkspace('plan')">◎ <span>Ausbildungs-Kompass</span></button>
           <button type="button" [class.selected]="isWorkspace()&&workspaceTab()==='feedback'" [attr.aria-pressed]="isWorkspace()&&workspaceTab()==='feedback'" (click)="openWorkspace('feedback')">✦ <span>Reviews & Feedback</span></button>
+          <button type="button" [class.selected]="view()==='activity'" [attr.aria-pressed]="view()==='activity'" (click)="select('activity')">◷ <span>Tagesrückblick</span></button>
           <button type="button" [class.selected]="view()==='games'" [attr.aria-pressed]="view()==='games'" (click)="select('games')">⚡ <span>Daily Challenges</span></button>
           <button type="button" [class.selected]="view()==='lab'" [attr.aria-pressed]="view()==='lab'" (click)="openWorld('smtp')">⌘ <span>MailMarmot Lab</span></button>
           <button type="button" [class.selected]="view()==='preview'&&preview()==='journal'" (click)="openWorld('journal')">▤ <span>Dev Journal</span></button>
@@ -38,14 +41,17 @@ import { DailyPuzzlesPage } from '../../daily-puzzles/pages/daily-puzzles.page';
       </nav>
       <div class="sidebar-note"><strong>{{account.displayName}}</strong><p>{{account.roles.join(' · ')}}</p><button type="button" [disabled]="busy()" (click)="logout()">Abmelden</button></div>
     </aside>}
-    <main class="content" [class.worlds-main]="user()!==null && (view()==='home'||isWorkspace())">
+    <main class="content" [class.worlds-main]="user()!==null && (view()==='home'||view()==='activity'||isWorkspace())">
       @if(view()!=='home'){<header class="topbar"><span class="eyebrow">BB-NATOR · BERUFSBILDUNG</span><span class="environment">Firmenkonto</span></header>}
       @if (checking()) {
         <p role="status">Sitzung wird geprüft …</p>
       } @else if (user(); as account) {
         @if(notice()){<p role="status" aria-live="polite">{{ notice() }}</p>}
         @if (view()==='home' && (access().mentor || access().learner)) {
-          <app-world-home [displayName]="account.displayName" [mentor]="access().mentor" (action)="openWorld($event)" />
+          <app-world-home [displayName]="account.displayName" [mentor]="access().mentor" [overview]="overview()" [overviewLoading]="overviewLoading()" [overviewError]="overviewError()" (openTask)="openTarget($event)" (openActivity)="select('activity')" (action)="openWorld($event)" />
+          <app-learning-overview [overview]="overview()" [loading]="overviewLoading()" [error]="overviewError()" (open)="openTarget($event)" (retry)="reloadOverview()" />
+        } @else if(view()==='activity' && (access().mentor||access().learner)){
+          <app-learning-overview [overview]="overview()" [loading]="overviewLoading()" [error]="overviewError()" [activity]="true" [offset]="activityOffset()" (open)="openTarget($event)" (dayChange)="setActivityDay($event)" (pageChange)="activityPage($event)" (retry)="reloadOverview()" />
         } @else if (view()==='lab' && (access().mentor || access().learner)) {
           <app-world-lab (back)="select('home')" />
         } @else if (view()==='preview' && (access().mentor || access().learner)) {
@@ -54,9 +60,9 @@ import { DailyPuzzlesPage } from '../../daily-puzzles/pages/daily-puzzles.page';
           <p>Die Rätsel sind lokale Übungen. Auf gemeinsam genutzten Geräten kann der Browser-Übungsstand sichtbar bleiben.</p>
           <app-daily-puzzles [initialGame]="game()" />
         } @else if (view()==='mentor' && access().mentor) {
-          <app-pilot-workspace mode="mentor" [section]="workspaceTab()" (sectionChange)="workspaceTab.set($event)" />
+          <app-pilot-workspace mode="mentor" [section]="workspaceTab()" [targetLearner]="targetLearner()" [targetTask]="targetTask()" (sectionChange)="workspaceTab.set($event)" />
         } @else if (view()==='learner' && access().learner) {
-          <app-pilot-workspace mode="learner" [section]="workspaceTab()" (sectionChange)="workspaceTab.set($event)" />
+          <app-pilot-workspace mode="learner" [section]="workspaceTab()" [targetLearner]="targetLearner()" [targetTask]="targetTask()" (sectionChange)="workspaceTab.set($event)" />
         } @else if(view()==='admin' && access().administrator) {
           <app-pilot-workspace mode="admin" />
         } @else if(view()==='lead' && account.roles.includes('BB_LEAD')) {
@@ -83,14 +89,31 @@ import { DailyPuzzlesPage } from '../../daily-puzzles/pages/daily-puzzles.page';
 })
 export class SessionPage {
   private readonly api = inject(SessionApi);
+  private readonly http=inject(HttpClient);
+  readonly overview=signal<Overview|null>(null);
+  readonly overviewLoading=signal(false);
+  readonly overviewError=signal('');
+  readonly activityDay=signal('');
+  readonly activityOffset=signal(0);
+  private readonly overviewRefresh=signal(0);
+  readonly targetLearner=signal<string|null>(null);
+  readonly targetTask=signal<string|null>(null);
+  reloadOverview(){this.overviewRefresh.update(n=>n+1);}
+  setActivityDay(day:string){this.activityOffset.set(0);this.activityDay.set(day);}
+  activityPage(delta:number){this.activityOffset.update(n=>Math.max(0,n+delta*100));}
+  openTarget(target:WorkspaceTarget){
+    const a=this.access();if(target.self?!a.learner:!a.mentor)return;
+    this.targetLearner.set(target.learnerId);this.targetTask.set(target.taskId??null);this.workspaceTab.set('tasks');this.view.set(target.self?'learner':'mentor');
+  }
   readonly user = signal<SessionUser | null>(null);
   readonly busy = signal(false);
   readonly checking = signal(true);
   readonly notice = signal('');
-  readonly view = signal<'home'|'mentor'|'learner'|'games'|'lab'|'preview'|'account'|'admin'|'lead'|'audit'>('account');
+  readonly view = signal<'home'|'mentor'|'learner'|'games'|'activity'|'lab'|'preview'|'account'|'admin'|'lead'|'audit'>('account');
   readonly workspaceTab=signal<'tasks'|'plan'|'feedback'>('tasks');
   readonly isWorkspace=computed(()=>this.view()==='mentor'||this.view()==='learner');
   openWorkspace(section:'tasks'|'plan'|'feedback'){
+    this.targetTask.set(null);
     this.workspaceTab.set(section);
     if(!this.isWorkspace())this.select(this.access().mentor?'mentor':'learner');
   }
@@ -99,6 +122,16 @@ export class SessionPage {
   readonly access = computed(()=>roleView(this.user()?.roles ?? []));
 
   constructor() {
+    effect(cleanup=>{
+      const user=this.user(),view=this.view();this.overviewRefresh();
+      this.overview.set(null);this.overviewError.set('');this.overviewLoading.set(false);
+      if(!user||!(view==='home'||view==='activity')||!(this.access().mentor||this.access().learner))return;
+      const params:Record<string,string|number>={};
+      if(view==='activity'){const day=this.activityDay();if(day)params['day']=day;params['offset']=this.activityOffset();}
+      this.overviewLoading.set(true);
+      const sub=this.http.get<Overview>('/api/v1/learning/overview',{params}).subscribe({next:o=>{this.overview.set(o);this.overviewLoading.set(false);},error:()=>{this.overviewError.set('Lernübersicht zurzeit nicht verfügbar.');this.overviewLoading.set(false);}});
+      cleanup(()=>sub.unsubscribe());
+    });
     this.api.me().pipe(finalize(()=>this.checking.set(false))).subscribe({
       next: u => this.setUser(u),
       error: (e: HttpErrorResponse) => {
@@ -108,15 +141,16 @@ export class SessionPage {
   }
 
   private setUser(user: SessionUser) {
+    this.targetLearner.set(null);this.targetTask.set(null);this.activityDay.set('');this.activityOffset.set(0);
     this.user.set(user);
     const roles = roleView(user.roles);
     this.view.set(roles.mentor || roles.learner ? 'home' : 'account');
   }
 
-  select(view: 'home'|'mentor'|'learner'|'games'|'lab'|'preview'|'admin'|'lead'|'audit') {
+  select(view: 'home'|'mentor'|'learner'|'games'|'activity'|'lab'|'preview'|'admin'|'lead'|'audit') {
     const a = this.access();
     if ((view==='admin' && a.administrator) || (view==='lead' && this.user()?.roles.includes('BB_LEAD')) || (view==='audit' && a.auditor) || (view==='mentor' && a.mentor) || (view==='learner' && a.learner) ||
-        (['home','games','lab','preview'].includes(view) && (a.learner || a.mentor))) this.view.set(view);
+        (['home','games','activity','lab','preview'].includes(view) && (a.learner || a.mentor))) this.view.set(view);
   }
 
   openWorld(action: WorldAction): void {
