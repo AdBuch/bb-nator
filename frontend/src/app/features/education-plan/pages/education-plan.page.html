@@ -29,7 +29,7 @@
       </div>
     </section>
   }
-  <app-zurich-module-plan [semester]="selectedLearner()?.semester ?? null" />
+  <app-zurich-module-plan [semester]="selectedLearner()?.semester ?? null" [learnerId]="learner()" />
   <section class="competence-worlds" aria-label="Kompetenzwelten">
     @for(world of worlds();track world.code){
       <button type="button" class="competence-world" [attr.data-area]="world.code" [disabled]="saving()" [attr.aria-pressed]="selectedArea()===world.code" (click)="selectArea(world.code)">

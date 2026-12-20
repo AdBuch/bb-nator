@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {bbwSchoolSource,bbwCohorts,bbwCourseModules,learningYear,schoolModules,coursesForYear,trainingYears} from './zurich-module-plan';
+import {bbwSchoolSource,bbwCohorts,bbwCourseModules,learningYear,schoolModules,coursesForYear,trainingYears,withOverride,overrideSemester} from './zurich-module-plan';
 describe('BBW Winterthur cohort reference',()=>{
  it('keeps all four source versions and 24 unique school modules per cohort',()=>{
   expect(bbwCohorts.map(c=>[c.start,c.version,c.page])).toEqual([[2023,4,1],[2024,3,2],[2025,2,3],[2026,1,4]]);
@@ -34,5 +34,18 @@ describe('BBW Winterthur cohort reference',()=>{
  it('derives year context only from a valid semester',()=>{
   expect([1,2,3,4,5,6,7,8].map(learningYear)).toEqual([1,1,2,2,3,3,4,4]);
   for(const s of [null,0,9,1.5,NaN])expect(learningYear(s)).toBeNull();
+ });
+});
+
+describe('individual planning overrides',()=>{
+ it('changes or clears one module independently without editing the source',()=>{
+  const original=[{moduleCode:'106',semester:3}];
+  const added=withOverride(original,'114',2);
+  expect(overrideSemester(added,'114')).toBe(2);
+  const changed=withOverride(added,'106',4);
+  expect(overrideSemester(changed,'106')).toBe(4);
+  expect(overrideSemester(withOverride(changed,'106',null),'106')).toBeNull();
+  expect(original).toEqual([{moduleCode:'106',semester:3}]);
+  expect(schoolModules(bbwCohorts[3],1).find(m=>m.code==='114')?.year).toBe(1);
  });
 });

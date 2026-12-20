@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { ActivityPage } from './features/activity/pages/activity.page';
+import { ZurichModulePlanComponent } from './features/education-plan/pages/zurich-module-plan.component';
 import { EducationPlanPage } from './features/education-plan/pages/education-plan.page';
 import { projects } from './features/education-plan/domain/education-plan';
 import { WorldHomeComponent } from './features/worlds/components/world-home.component';
@@ -19,7 +20,7 @@ interface Learner { id: string; name: string; semester: number; }
 interface Task { id: string; learnerId: string; title: string; learningGoal: string; status: Progress; evidence: Evidence; plannedMinutes: number | null; projectKey:string|null; goalCodes:string[]; }
 interface UpdateStatus { current: string; latest: string; updateAvailable: boolean; message: string; }
 
-@Component({ selector: 'app-root', imports: [DailyPuzzlesPage, SessionPage, WorldHomeComponent, WorldLabComponent, WorldPreviewComponent, EducationPlanPage, ActivityPage], templateUrl: './app.html' })
+@Component({ selector: 'app-root', imports: [DailyPuzzlesPage, SessionPage, WorldHomeComponent, WorldLabComponent, WorldPreviewComponent, EducationPlanPage, ActivityPage, ZurichModulePlanComponent], templateUrl: './app.html' })
 export class App {
   private readonly http = inject(HttpClient);
   readonly view = signal<View>('home');
