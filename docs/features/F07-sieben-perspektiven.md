@@ -2,7 +2,7 @@
 
 | Release | Status | Schutzklassen | Abhängig von |
 | --- | --- | --- | --- |
-| v0.2 | Spezifiziert | B | [F06](F06-bivo-import.md) |
+| v0.2 | Synthetischer individueller Plan implementiert; produktive Rollen und versionierte Beziehungen offen | B | [F06](F06-bivo-import.md) |
 
 ## Ziel
 Ziele aus BiVo, Betrieb, Berufsbildner, Lernendenwünschen, Lehrpfad, üK und Schule fliessen in einen gemeinsamen Plan.
@@ -35,3 +35,6 @@ Lernendenwünsche gehören den Lernenden (Klasse B, Sichtbarkeit nach F03).
 ## Quellen
 - PRODUCT_VISION.md
 - BB_COCKPIT.md §2
+
+## Demo-Inkrement
+Sechs ergänzende Perspektiven pro fiktiver Person, zusätzlich zu BiVo. Ziele können erstellt, revidiert und archiviert werden, mit optionalem BiVo-Referenzlink und Planungsdatum. Persönliche Ziele starten als Vorschlag. Schule/üK zeigen künftige eingegebene Demo-Planungsdaten, keine echten Termine, Resultate oder Noten. Optimistische Revision und RLS; echte Rollen/Zuordnungen bleiben gesperrt. Keine Kompetenzbewertung. Weitere n:m-Beziehungen, produktive Sichtbarkeit und Kohorten-Versionierung sind noch offen.

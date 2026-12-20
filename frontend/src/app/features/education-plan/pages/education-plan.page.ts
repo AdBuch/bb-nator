@@ -4,8 +4,10 @@ import { areas, projects, linkedCount, summarize, areaSummaries, learnerMatrix, 
 
 import { demoRoadmap } from '../../demo-planning/domain/planning';
 
+import { PerspectivesComponent } from './perspectives.component';
+
 @Component({
- selector:'app-education-plan', changeDetection:ChangeDetectionStrategy.OnPush,
+ selector:'app-education-plan', imports:[PerspectivesComponent], changeDetection:ChangeDetectionStrategy.OnPush,
  templateUrl:'./education-plan.page.html', styleUrl:'./education-plan.page.css'
 })
 export class EducationPlanPage {
@@ -38,6 +40,7 @@ export class EducationPlanPage {
  readonly areas=areas;
  readonly projects=projects;
  readonly linkedCount=linkedCount;
+ readonly referenceGoals=computed(()=>this.plan()?.coverage.map(r=>r.goal)??[]);
  readonly summary=computed(()=>summarize(this.plan()?.coverage??[]));
  readonly filteredTasks=computed(()=>this.tasks().filter(t=>(!this.learner()||t.learnerId===this.learner())&&(!this.project()||t.projectKey===this.project())&&(!this.selectedGoal()||t.goalCodes.includes(this.selectedGoal()))));
  constructor(){

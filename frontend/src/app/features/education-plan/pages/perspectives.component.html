@@ -1,0 +1,32 @@
+<section class="panel perspectives-panel">
+ <div class="panel-heading"><div><span class="eyebrow">DEINE ZIELE · SECHS ERGÄNZENDE PERSPEKTIVEN</span><h2>Mein individueller Plan</h2><p>Der offizielle Bildungsplan oben bleibt separat. Diese Demo-Planungsziele sind keine Kompetenznachweise, Kursresultate oder Noten.</p></div></div>
+ @if(!learnerId()){<p>Wähle oben eine Demo-Person, um ihren individuellen Plan zu bearbeiten.</p>}
+ @else if(status()==='loading'){<p role="status">Perspektiven werden geladen …</p>}
+ @else if(status()==='error'){<p role="alert">Planungsziele sind nicht verfügbar.</p><button type="button" class="primary-button" (click)="reload()">Erneut laden</button>}
+ @else {
+ <div class="perspective-grid">
+   @for(p of perspectives;track p.key){
+      <article class="perspective-card"><div class="panel-heading"><div><h3>{{p.title}}</h3><p>{{p.description}}</p></div><button type="button" class="add" [disabled]="saving()" [attr.aria-label]="'Ziel hinzufügen: '+p.title" (click)="begin(p.key)">+</button></div>
+      @for(goal of rows(p.key);track goal.id){
+        <div class="perspective-goal"><strong>{{goal.title}}</strong><span>{{stateName(goal.state)}} @if(goal.referenceCode){· {{goal.referenceCode}}} @if(goal.targetDate){· {{goal.targetDate}}}</span>
+          <button type="button" class="link-button" [disabled]="saving()" (click)="begin(p.key,goal)">Bearbeiten</button></div>
+      } @empty {<p>Keine Planungsziele erfasst.</p>}
+      @if(active()===p.key){
+        <form class="perspective-edit" (submit)="save($event)">
+          <label>Titel <input #t [value]="title()" (input)="title.set(t.value)" maxlength="160" required [disabled]="saving()"></label>
+          <label>BiVo-Referenz (optional) <select #g [value]="reference()" (change)="reference.set(g.value)" [disabled]="saving()"><option value="">Keine Zuordnung</option>@for(ref of referenceGoals();track ref.code){<option [value]="ref.code">{{ref.code}} · {{ref.label}}</option>}</select></label>
+          <label>Planungsdatum (optional) <input type="date" #d [value]="date()" (input)="date.set(d.value)" [disabled]="saving()"></label>
+          @if(editing()){<label>Planungsstatus <select #s [value]="state()" (change)="state.set($any(s.value))" [disabled]="saving()"><option value="PROPOSED">Vorgeschlagen</option><option value="PLANNED">Geplant</option><option value="ARCHIVED">Archiviert</option></select></label>}
+          @else if(p.key==='APPRENTICE'){<p>Persönliche Ziele beginnen als Vorschlag.</p>}
+          <div class="task-actions"><button type="submit" class="primary-button" [disabled]="saving()">Speichern</button><button type="button" [disabled]="saving()" (click)="cancel()">Abbrechen</button></div>
+          @if(saveError()){<p role="alert">{{saveError()}}</p><button type="button" class="link-button" [disabled]="saving()" (click)="reload()">Plan neu laden</button>}
+        </form>
+      }
+      </article>
+   }
+ </div>
+ <section class="upcoming"><h3>Vorschau · Schule & üK</h3><p>Nur eingetragene zukünftige Demo-Planungsdaten. Keine bestätigten externen Termine.</p>
+   @for(entry of dates();track entry.id){<div class="course-date"><strong>{{entry.targetDate}}</strong><span>{{entry.title}} · {{entry.perspective==='UEK'?'üK':'Schule'}}</span></div>} @empty{<p>Keine kommenden Daten erfasst.</p>}
+ </section>
+ }
+</section>
