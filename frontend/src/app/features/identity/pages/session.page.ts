@@ -1,8 +1,8 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import {LearningOverviewComponent} from './learning-overview.component';
 import {Overview,WorkspaceTarget} from './learning-overview';
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { catchError, finalize, map, of } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
+import { catchError, finalize, map, of, Subscription } from 'rxjs';
 import { PilotWorkspaceComponent } from './pilot-workspace.component';
 import { SessionApi } from '../infrastructure/session-api';
 import { roleView, SessionUser } from '../domain/session';
@@ -89,21 +89,32 @@ import { DailyPuzzlesPage } from '../../daily-puzzles/pages/daily-puzzles.page';
 })
 export class SessionPage {
   private readonly api = inject(SessionApi);
-  private readonly http=inject(HttpClient);
+  private overviewRequest?:Subscription;
   readonly overview=signal<Overview|null>(null);
   readonly overviewLoading=signal(false);
   readonly overviewError=signal('');
   readonly activityDay=signal('');
   readonly activityOffset=signal(0);
-  private readonly overviewRefresh=signal(0);
   readonly targetLearner=signal<string|null>(null);
   readonly targetTask=signal<string|null>(null);
-  reloadOverview(){this.overviewRefresh.update(n=>n+1);}
-  setActivityDay(day:string){this.activityOffset.set(0);this.activityDay.set(day);}
-  activityPage(delta:number){this.activityOffset.update(n=>Math.max(0,n+delta*100));}
+  private clearOverview(){
+    this.overviewRequest?.unsubscribe();this.overview.set(null);this.overviewError.set('');this.overviewLoading.set(false);
+  }
+  reloadOverview(){
+    this.clearOverview();
+    const view=this.view(),role=this.access();
+    if(!this.user()||!(view==='home'||view==='activity')||!(role.mentor||role.learner))return;
+    const params:Record<string,string|number>={};
+    if(view==='activity'){const day=this.activityDay();if(day)params['day']=day;params['offset']=this.activityOffset();}
+    this.overviewLoading.set(true);
+    this.overviewRequest=this.api.overview(params).subscribe({next:o=>{this.overview.set(o);this.overviewLoading.set(false);},error:()=>{this.overviewError.set('Lernübersicht zurzeit nicht verfügbar.');this.overviewLoading.set(false);}});
+  }
+  ngOnDestroy(){this.clearOverview();}
+  setActivityDay(day:string){this.activityOffset.set(0);this.activityDay.set(day);this.reloadOverview();}
+  activityPage(delta:number){this.activityOffset.update(n=>Math.max(0,n+delta*100));this.reloadOverview();}
   openTarget(target:WorkspaceTarget){
     const a=this.access();if(target.self?!a.learner:!a.mentor)return;
-    this.targetLearner.set(target.learnerId);this.targetTask.set(target.taskId??null);this.workspaceTab.set('tasks');this.view.set(target.self?'learner':'mentor');
+    this.targetLearner.set(target.learnerId);this.targetTask.set(target.taskId??null);this.workspaceTab.set('tasks');this.select(target.self?'learner':'mentor');
   }
   readonly user = signal<SessionUser | null>(null);
   readonly busy = signal(false);
@@ -122,16 +133,6 @@ export class SessionPage {
   readonly access = computed(()=>roleView(this.user()?.roles ?? []));
 
   constructor() {
-    effect(cleanup=>{
-      const user=this.user(),view=this.view();this.overviewRefresh();
-      this.overview.set(null);this.overviewError.set('');this.overviewLoading.set(false);
-      if(!user||!(view==='home'||view==='activity')||!(this.access().mentor||this.access().learner))return;
-      const params:Record<string,string|number>={};
-      if(view==='activity'){const day=this.activityDay();if(day)params['day']=day;params['offset']=this.activityOffset();}
-      this.overviewLoading.set(true);
-      const sub=this.http.get<Overview>('/api/v1/learning/overview',{params}).subscribe({next:o=>{this.overview.set(o);this.overviewLoading.set(false);},error:()=>{this.overviewError.set('Lernübersicht zurzeit nicht verfügbar.');this.overviewLoading.set(false);}});
-      cleanup(()=>sub.unsubscribe());
-    });
     this.api.me().pipe(finalize(()=>this.checking.set(false))).subscribe({
       next: u => this.setUser(u),
       error: (e: HttpErrorResponse) => {
@@ -144,13 +145,13 @@ export class SessionPage {
     this.targetLearner.set(null);this.targetTask.set(null);this.activityDay.set('');this.activityOffset.set(0);
     this.user.set(user);
     const roles = roleView(user.roles);
-    this.view.set(roles.mentor || roles.learner ? 'home' : 'account');
+    this.view.set(roles.mentor || roles.learner ? 'home' : 'account');this.reloadOverview();
   }
 
   select(view: 'home'|'mentor'|'learner'|'games'|'activity'|'lab'|'preview'|'admin'|'lead'|'audit') {
     const a = this.access();
     if ((view==='admin' && a.administrator) || (view==='lead' && this.user()?.roles.includes('BB_LEAD')) || (view==='audit' && a.auditor) || (view==='mentor' && a.mentor) || (view==='learner' && a.learner) ||
-        (['home','games','activity','lab','preview'].includes(view) && (a.learner || a.mentor))) this.view.set(view);
+        (['home','games','activity','lab','preview'].includes(view) && (a.learner || a.mentor))) {this.view.set(view);this.reloadOverview();}
   }
 
   openWorld(action: WorldAction): void {
@@ -201,7 +202,7 @@ export class SessionPage {
       if (result === 'unconfirmed') {
         this.notice.set('Abmeldung nicht bestätigt. Bitte erneut versuchen; die Sitzung kann noch aktiv sein.');
       } else {
-        this.user.set(null);
+        this.clearOverview();this.user.set(null);
         this.view.set('account');
         this.notice.set(result === 'expired' ? 'Sitzung bereits beendet.' : 'Abgemeldet.');
       }

@@ -5,13 +5,25 @@ import { describe, expect, it, vi } from 'vitest';
 import { SessionPage } from './session.page';
 import { SessionApi } from '../infrastructure/session-api';
 const user={subject:'demo',displayName:'Fiktiv',tenantId:'demo',roles:['APPRENTICE']};
+const summary={day:'2026-12-20',learners:[],nextTasks:[],reviews:[],activity:[],activityHasMore:false};
 const fail=(status:number)=>throwError(()=>({status}));
 function setup(initial=of(user)) {
- const api={me:vi.fn().mockReturnValue(initial),login:vi.fn(),logout:vi.fn()};
+ const api={me:vi.fn().mockReturnValue(initial),login:vi.fn(),logout:vi.fn(),overview:vi.fn().mockReturnValue(of(summary))};
  const injector=Injector.create({providers:[{provide:SessionApi,useValue:api}]});
  return {api,page:runInInjectionContext(injector,()=>new SessionPage())};
 }
 describe('SessionPage lifecycle',()=>{
+ it('loads overview on home, handles date filters and opens only permitted targets',()=>{
+  const {page,api}=setup();expect(api.overview).toHaveBeenCalledWith({});expect(page.overview()).toEqual(summary);
+  page.select('activity');page.setActivityDay('2026-12-19');expect(api.overview).toHaveBeenLastCalledWith({day:'2026-12-19',offset:0});
+  page.openTarget({learnerId:'other',self:false,taskId:'task'});expect(page.view()).toBe('activity');
+  page.openTarget({learnerId:'own',self:true,taskId:'task'});expect(page.view()).toBe('learner');expect(page.targetTask()).toBe('task');expect(page.overview()).toBeNull();
+ });
+ it('cancels a pending overview when opening a workspace',()=>{
+  const {page,api}=setup();const pending=new Subject<typeof summary>();api.overview.mockReturnValue(pending);
+  page.reloadOverview();expect(page.overviewLoading()).toBe(true);page.openWorkspace('plan');pending.next(summary);
+  expect(page.overview()).toBeNull();expect(page.overviewLoading()).toBe(false);
+ });
  it('restores the session and learner role',()=>{
    const {page}=setup();expect(page.user()).toEqual(user);expect(page.access().learner).toBe(true);expect(page.checking()).toBe(false);
  });

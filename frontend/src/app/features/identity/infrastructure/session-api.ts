@@ -1,12 +1,15 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { switchMap } from 'rxjs';
+import {Overview} from '../pages/learning-overview';
 import { SessionUser } from '../domain/session';
 
 @Injectable({providedIn:'root'})
 export class SessionApi {
   private readonly http = inject(HttpClient);
   private readonly base = '/api/v1/session';
+
+  overview(params:Record<string,string|number>={}){return this.http.get<Overview>('/api/v1/learning/overview',{params});}
 
   me() { return this.http.get<SessionUser>(this.base + '/me'); }
 
