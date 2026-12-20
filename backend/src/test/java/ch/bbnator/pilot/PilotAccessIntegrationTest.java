@@ -126,6 +126,44 @@ class PilotAccessIntegrationTest {
   assertThat(jdbc.queryForObject("SELECT has_table_privilege('bbnator_app','pilot_access_event','DELETE')",Boolean.class)).isFalse();
   assertThat(jdbc.queryForObject("SELECT has_table_privilege('bbnator_app','pilot_access_event','UPDATE')",Boolean.class)).isFalse();
  }
+ @Test void learningJourneyAndFeedback()throws Exception{
+  Person lead=person("learn-one","lead",Role.BB_LEAD), mentor=person("learn-one","mentor",Role.MENTOR);
+  Person learner=person("learn-one","learner",Role.APPRENTICE), other=person("learn-one","other",Role.APPRENTICE);
+  Person foreign=person("learn-two","foreign",Role.APPRENTICE), auditor=person("learn-one","auditor",Role.AUDITOR);
+  var base="/api/v1/learning/"+learner.id();
+  mvc.perform(get(base).session(mentor.session())).andExpect(status().isForbidden());
+  mvc.perform(write(post("/api/v1/pilot/assignments"),lead,pair(mentor,learner))).andExpect(status().isNoContent());
+  mvc.perform(get(base).session(mentor.session())).andExpect(status().isOk()).andExpect(jsonPath("$.references.length()").value(25));
+  mvc.perform(get(base).session(other.session())).andExpect(status().isForbidden());
+  mvc.perform(get("/api/v1/learning/"+foreign.id()).session(mentor.session())).andExpect(status().isForbidden());
+  mvc.perform(get(base).session(auditor.session())).andExpect(status().isForbidden());
+  String goal="{\"perspective\":\"COMPANY\",\"title\":\"SMTP-Tests\",\"referenceCode\":\"g6\",\"semester\":1}";
+  mvc.perform(write(post(base+"/goals"),learner,goal)).andExpect(status().isForbidden());
+  mvc.perform(write(post(base+"/goals"),learner,goal.replace("COMPANY","APPRENTICE"))).andExpect(status().isOk()).andExpect(jsonPath("$.state").value("PROPOSED"));
+  mvc.perform(write(post(base+"/goals"),mentor,goal)).andExpect(status().isOk()).andExpect(jsonPath("$.state").value("PLANNED"));
+  String draft="{\"title\":\"Test SMTP DATA\",\"purpose\":\"Testen lernen\",\"criteria\":\"Tests erklären\",\"projectKey\":\"MAILMARMOT\",\"plannedMinutes\":120,\"semester\":1,\"referenceCodes\":[\"g6\"],\"goalIds\":[],\"assign\":false}";
+  mvc.perform(write(post(base+"/tasks"),learner,draft)).andExpect(status().isForbidden());
+  mvc.perform(write(post(base+"/tasks"),mentor,draft.replace("[\"g6\"]","[]").replace("false","true"))).andExpect(status().isBadRequest());
+  mvc.perform(write(post(base+"/tasks"),mentor,draft)).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("DRAFT"));
+  mvc.perform(get(base).session(learner.session())).andExpect(status().isOk()).andExpect(jsonPath("$.tasks.length()").value(0));
+  UUID task=jdbc.queryForObject("SELECT id FROM learning_task WHERE tenant_id=? AND learner_id=?",UUID.class,"learn-one",learner.id());
+  String t=base+"/tasks/"+task;
+  mvc.perform(write(patch(t),learner,"{\"status\":\"IN_PROGRESS\",\"revision\":0}")).andExpect(status().isForbidden());
+  mvc.perform(write(put(t),mentor,"{\"draft\":"+draft.replace("false","true")+",\"revision\":0}")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ASSIGNED"));
+  mvc.perform(write(patch(t),learner,"{\"status\":\"DONE\",\"revision\":1}")).andExpect(status().isForbidden());
+  mvc.perform(write(patch(t),learner,"{\"status\":\"IN_PROGRESS\",\"revision\":1}")).andExpect(status().isOk());
+  mvc.perform(write(patch(t),learner,"{\"status\":\"BLOCKED\",\"revision\":2}")).andExpect(status().isBadRequest());
+  mvc.perform(write(patch(t),learner,"{\"status\":\"BLOCKED\",\"revision\":2,\"feedback\":\"Testdaten fehlen\"}")).andExpect(status().isOk());
+  mvc.perform(write(patch(t),learner,"{\"status\":\"IN_PROGRESS\",\"revision\":3}")).andExpect(status().isOk());
+  mvc.perform(write(patch(t),learner,"{\"status\":\"IN_REVIEW\",\"revision\":4}")).andExpect(status().isOk());
+  mvc.perform(write(patch(t),mentor,"{\"status\":\"DONE\",\"revision\":5}")).andExpect(status().isBadRequest());
+  mvc.perform(write(patch(t),mentor,"{\"status\":\"DONE\",\"revision\":5,\"feedback\":\"Gut erklärt, Grenzfälle ergänzen\"}")).andExpect(status().isOk());
+  mvc.perform(write(post(base+"/feedback"),learner,"{\"kind\":\"PLATFORM\",\"message\":\"Mehr Filter bitte\"}")).andExpect(status().isOk());
+  mvc.perform(write(post(base+"/feedback"),other,"{\"kind\":\"PLATFORM\",\"message\":\"Fremdzugriff\"}")).andExpect(status().isForbidden());
+  mvc.perform(get(base).session(learner.session())).andExpect(status().isOk()).andExpect(jsonPath("$.tasks[0].status").value("DONE")).andExpect(jsonPath("$.feedback.length()").value(3));
+  mvc.perform(write(post("/api/v1/pilot/assignments/revoke"),lead,pair(mentor,learner))).andExpect(status().isNoContent());
+  mvc.perform(get(base).session(mentor.session())).andExpect(status().isForbidden());
+ }
  @Test void pilotDataRecordsHaveProtectionClass(){
   Arrays.stream(PilotAccessService.class.getDeclaredClasses())
    .filter(type -> type.isRecord() && PilotAccessService.PersonalRecord.class.isAssignableFrom(type))

@@ -37,7 +37,7 @@
  } @else {
   @for(p of profiles();track p.id){<article class="task-line"><div><strong>{{p.displayName}}</strong><p>{{cohortLabel(p.cohortId)}} @if(p.semester){· Semester {{p.semester}}}</p>
     @if(modules(p).length){<p>Schulmodule dieses Lehrjahrs (Referenz): @for(m of modules(p);track m.code){<span>M{{m.code}} · </span>}</p><p>ÜK-Referenzen: @for(m of courses(p);track m.code){<span>M{{m.code}} · </span>} @empty{Keine}</p>}
-   </div>@if(mode()==='mentor'&&p.editable){<button type="button" [disabled]="busy()" (click)="edit(p)">BBW-Profil bearbeiten</button>}</article>}
+   </div><button type="button" [attr.aria-pressed]="activeProfile()?.id===p.id" (click)="activeLearner.set(p.id)">Workspace öffnen</button>@if(mode()==='mentor'&&p.editable){<button type="button" [disabled]="busy()" (click)="edit(p)">BBW-Profil bearbeiten</button>}</article>}
    @empty{<p>Keine zugewiesenen Lernenden oder kein eigenes Ausbildungsprofil.</p>}
    @if(selected();as p){<form class="task-form" (submit)="save($event)">
     <h3>{{p.displayName}} · Profil</h3>
@@ -45,7 +45,8 @@
     <label for="pilot-semester">Aktuelles Semester</label><select id="pilot-semester" #s [value]="semester().toString()" (change)="semester.set(+s.value)">@for(v of semesters;track v){<option [value]="v.toString()">{{v}}</option>}</select>
     <button type="submit" class="primary-button" [disabled]="busy()">Profil speichern</button><button type="button" (click)="selected.set(null)" [disabled]="busy()">Abbrechen</button>
    </form>}
-   <p>Semester und Module sind Planungsreferenzen, keine Kompetenznachweise. Aufgaben, persönliche Modulabweichungen, Noten und Dokumente sind im echten Pilotbereich noch nicht freigeschaltet.</p>
+   <p>Semester und Module sind Planungsreferenzen, keine Kompetenznachweise. Noten und Dokumente sind nicht freigeschaltet.</p>
+   @if(activeProfile();as selectedProfile){<app-learning-workspace [learner]="selectedProfile.id" [learnerName]="selectedProfile.displayName" [semester]="selectedProfile.semester"/>}
  }
  }
 </section>

@@ -6,6 +6,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO bbnator_a
 REVOKE ALL ON flyway_schema_history FROM bbnator_app;
 -- Audit history is append-only for the runtime role, even after later migrations.
 REVOKE UPDATE, DELETE ON pilot_access_event FROM bbnator_app;
+REVOKE UPDATE, DELETE ON learning_change, learning_feedback FROM bbnator_app;
 
 -- Enable login only when a password is supplied (APP_DB_PASSWORD). Without it the role stays NOLOGIN.
 -- Note: with log_statement=all PostgreSQL would log this block; the image default is 'none'.

@@ -1,0 +1,62 @@
+<section class="learning-workspace" aria-label="Ausbildungsworkspace">
+ <header class="learn-hero"><div><span class="learn-kicker">AUSBILDUNGSWORKSPACE · DEV-PILOT</span><h2>{{learnerName()}}</h2><p>Semester {{semester()??'offen'}} · Aufgaben, Ziele und Feedback</p></div><button class="learn-secondary" type="button" (click)="feedbackFor(null,'PLATFORM')">✦ Plattform-Feedback</button></header>
+ @if(error()){<div role="alert" class="learn-error">{{error()}} <button type="button" (click)="refreshData()">Neu laden</button></div>}
+ @if(data();as d){
+ <div class="learn-stats">
+  <article><span>Aktive Aufgaben</span><strong>{{active()}}</strong><small>Bereit · in Arbeit · blockiert</small></article>
+  <article><span>Review-Warteschlange</span><strong>{{reviews()}}</strong><small>Besprechen und Rückmeldung geben</small></article>
+  <article><span>BiVo-Zielbezug</span><strong>{{mapped().size}} / {{d.references.length}}</strong><small>Verknüpfte Referenzen, keine Bewertung</small></article>
+  <article><span>Geplanter Aufwand</span><strong>{{plannedMinutes()/60}} h</strong><small>Offene Aufgaben, keine Zeiterfassung</small></article>
+ </div>
+ <nav class="learn-nav" aria-label="Ausbildungsbereiche">
+  <button type="button" [class.active]="tab()==='tasks'" (click)="switchTab('tasks')">▤ Aufgaben</button>
+  <button type="button" [class.active]="tab()==='plan'" (click)="switchTab('plan')">◈ Bildungsplan</button>
+  <button type="button" [class.active]="tab()==='feedback'" (click)="switchTab('feedback')">✦ Feedback</button>
+ </nav>
+ <div class="learn-semesters"><button type="button" [class.active]="selectedSemester()===0" (click)="selectedSemester.set(0)">Alle Semester</button>@for(s of semesters;track s){<button type="button" [class.active]="selectedSemester()===s" (click)="selectedSemester.set(s)">S{{s}}</button>}</div>
+ @if(tab()==='tasks'){
+  <div class="learn-heading"><div><h3>{{d.mentor?'Aufgaben-Cockpit':'Meine Missionen'}}</h3><p>Aufgaben erledigen und nachvollziehbar Rückmeldung erhalten.</p></div>@if(d.mentor){<button type="button" class="learn-primary" (click)="newTask()">+ Lernaufgabe</button>}</div>
+  <div class="learn-filters"><button type="button" [class.active]="filter()==='ALL'" (click)="filter.set('ALL')">Alle</button>@for(s of ['DRAFT','ASSIGNED','IN_PROGRESS','BLOCKED','IN_REVIEW','DONE'];track s){@if(d.mentor||s!=='DRAFT'){<button type="button" [class.active]="filter()===s" (click)="filter.set(s)">{{label(s)}}</button>}}</div>
+  @if(taskEditor()!==undefined){
+   <form class="learn-form" (submit)="saveTask($event,false)"><h3>{{taskEditor()?'Entwurf bearbeiten':'Neue Lernaufgabe'}}</h3>
+    <label>Titel<input required maxlength="160" #tt [value]="title()" (input)="title.set(tt.value)"></label>
+    <label>Lernzweck<textarea required maxlength="1000" #p [value]="purpose()" (input)="purpose.set(p.value)"></textarea></label>
+    <label>Akzeptanzkriterien<textarea required maxlength="2000" #c [value]="criteria()" (input)="criteria.set(c.value)"></textarea></label>
+    <div class="learn-form-grid"><label>Projekt<select #pr [value]="project()" (change)="project.set(pr.value)"><option>MAILMARMOT</option><option>AI_LAB</option><option>OTHER</option></select></label><label>Aufwand (Minuten)<input type="number" min="15" max="2400" step="15" required #m [value]="minutes()" (input)="minutes.set(+m.value)"></label><label>Semester<select #s [value]="term().toString()" (change)="term.set(+s.value)">@for(x of semesters;track x){<option [value]="x">{{x}}</option>}</select></label><label>Zieldatum<input type="date" #dt [value]="due()" (input)="due.set(dt.value)"></label></div>
+    <fieldset><legend>BiVo-Referenzen</legend><div class="learn-checks">@for(g of d.references;track g.code){<label><input type="checkbox" [checked]="refs().includes(g.code)" (change)="toggleRef(g.code)">{{g.code}} · {{g.label}}</label>}</div></fieldset>
+    <fieldset><legend>Individuelle Ziele</legend><div class="learn-checks">@for(g of d.goals;track g.id){@if(g.state==='PLANNED'){<label><input type="checkbox" [checked]="goalIds().includes(g.id)" (change)="toggleGoal(g.id)">{{g.title}}</label>}}</div></fieldset>
+    <div class="learn-actions"><button type="submit" [disabled]="busy()">Entwurf speichern</button><button type="button" class="learn-primary" [disabled]="busy()||!title().trim()||!purpose().trim()||!criteria().trim()||(!refs().length&&!goalIds().length)" (click)="saveTask($event,true)">Zuweisen</button><button type="button" (click)="taskEditor.set(undefined)">Abbrechen</button></div>
+   </form>
+  }
+  <div class="learn-task-grid">@for(t of tasks();track t.id){
+   <article class="learn-task"><div class="learn-task-top"><span class="learn-project">{{t.projectKey}}</span><span class="learn-chip" [attr.data-state]="t.status">{{label(t.status)}}</span></div>
+    <h3>{{t.title}}</h3><p>{{t.purpose}}</p><details><summary>Akzeptanzkriterien</summary><p>{{t.criteria}}</p></details>
+    <div class="learn-meta"><span>◷ {{t.plannedMinutes}} min</span><span>S{{t.semester}}</span>@if(t.dueDate){<span>bis {{t.dueDate}}</span>}</div>
+    <div class="learn-links">@for(code of t.referenceCodes;track code){<span>{{code}}</span>} @if(t.goalIds.length){<span>{{t.goalIds.length}} individuelle Ziele</span>}</div>
+    <div class="learn-actions">
+     @if(d.mentor&&t.status==='DRAFT'){<button type="button" (click)="newTask(t)">Bearbeiten / Zuweisen</button>}
+     @if(!d.mentor&&t.status==='ASSIGNED'){<button class="learn-primary" type="button" (click)="change(t,'IN_PROGRESS')" [disabled]="busy()">Starten</button>}
+     @if(!d.mentor&&t.status==='IN_PROGRESS'){<button class="learn-primary" type="button" (click)="change(t,'IN_REVIEW')" [disabled]="busy()">Zum Review</button><button type="button" (click)="change(t,'BLOCKED')">Blocker</button>}
+     @if(!d.mentor&&t.status==='BLOCKED'){<button class="learn-primary" type="button" (click)="change(t,'IN_PROGRESS')" [disabled]="busy()">Weiterarbeiten</button>}
+     @if(d.mentor&&t.status==='IN_REVIEW'){<button class="learn-primary" type="button" (click)="change(t,'DONE')">Review abschliessen</button><button type="button" (click)="change(t,'IN_PROGRESS')">Nacharbeit</button>}
+     @if(t.status!=='DRAFT'){<button type="button" (click)="feedbackFor(t.id,d.mentor?'REVIEW':'QUESTION')">✦ {{d.mentor?'Feedback geben':'Rückfrage / Feedback'}}</button>}
+    </div>
+    @if(taskFeedback(t).length){<details><summary>{{taskFeedback(t).length}} Rückmeldungen</summary>@for(f of taskFeedback(t);track f.id){<div class="learn-note"><small>{{f.kind}} · {{f.createdAt}}</small><p>{{f.message}}</p></div>}</details>}
+   </article>
+  }@empty{<p>Keine Aufgaben für diese Auswahl.</p>}</div>
+ }@else if(tab()==='plan'){
+  <div class="learn-heading"><div><h3>Ausbildungskompass</h3><p>Sieben Perspektiven · acht Semester · fehlende Zuordnungen sichtbar.</p></div><button class="learn-primary" type="button" (click)="newGoal()">+ {{d.mentor?'Ziel':'Lernwunsch'}}</button></div>
+  @if(goalEditor()!==undefined){<form class="learn-form" (submit)="saveGoal($event)"><h3>Ziel / Meilenstein</h3><label>Titel<input required maxlength="160" #gt [value]="goalTitle()" (input)="goalTitle.set(gt.value)"></label><div class="learn-form-grid"><label>Perspektive<select #gs [value]="goalSource()" (change)="goalSource.set(gs.value)" [disabled]="!d.mentor||!!goalEditor()">@for(p of perspectives;track p[0]){<option [value]="p[0]">{{p[1]}}</option>}</select></label><label>BiVo-Referenz<select #gr [value]="goalReference()" (change)="goalReference.set(gr.value)"><option value="">Keine</option>@for(r of d.references;track r.code){<option [value]="r.code">{{r.code}} · {{r.label}}</option>}</select></label><label>Semester<select #gtm [value]="goalTerm().toString()" (change)="goalTerm.set(+gtm.value)">@for(s of semesters;track s){<option [value]="s">{{s}}</option>}</select></label><label>Datum<input type="date" #gd [value]="goalDate()" (input)="goalDate.set(gd.value)"></label></div>@if(goalEditor()){<label>Status<select #gstat [value]="goalState()" (change)="goalState.set(gstat.value)"><option>PROPOSED</option>@if(d.mentor){<option>PLANNED</option>}<option>ARCHIVED</option></select></label>}<div class="learn-actions"><button class="learn-primary" type="submit" [disabled]="busy()">Speichern</button><button type="button" (click)="goalEditor.set(undefined)">Abbrechen</button></div></form>}
+  <article class="learn-plan-card"><div class="learn-heading"><h3>01 · Offizieller Bildungsplan</h3><span class="learn-chip">{{mapped().size}} / {{d.references.length}} verknüpft</span></div>
+   @if(d.versionKey){<p>Importierte Version: {{d.versionKey}}</p><details><summary>{{d.performanceGoals.length}} installierte Leistungsziele anzeigen</summary>@for(g of d.performanceGoals;track g.id){<p><strong>{{g.id}} · K{{g.kLevel}}</strong> {{g.text}} (S. {{g.page}})</p>}</details>}@else{<p>BiVo-2021 Referenzindex. Noch kein geprüfter Vollkatalog für diesen Lernenden fixiert.</p>@if(d.mentor&&d.versions.length){<label>Katalogversion<select #v (change)="version.set(v.value)"><option value="">Auswählen</option>@for(v of d.versions;track v.key){<option [value]="v.key">{{v.key}}</option>}</select></label><button type="button" (click)="pin()" [disabled]="!version()||busy()">Version fixieren</button>}}
+   <div class="learn-coverage">@for(r of d.references;track r.code){<div [class.covered]="mapped().has(r.code)"><strong>{{r.code}}</strong><span>{{r.label}}</span><small>{{mapped().has(r.code)?'Aufgabe verknüpft':'Keine Aufgabe'}}</small></div>}</div>
+  </article>
+  <div class="learn-plan-grid">@for(p of perspectives;track p[0];let index=$index){<article class="learn-plan-card"><h3>0{{index+2}} · {{p[1]}}</h3>@for(g of goalsFor(p[0]);track g.id){<div class="learn-goal"><strong>{{g.title}}</strong><small>S{{g.semester}} · {{g.state}} @if(g.dueDate){· {{g.dueDate}}} @if(g.referenceCode){· {{g.referenceCode}}}</small>@if(canEdit(g)){<button type="button" (click)="newGoal(g)">Bearbeiten</button>}</div>}@empty{<p>Noch keine Ziele in dieser Auswahl.</p>}</article>}</div>
+ }@else{
+  <div class="learn-heading"><div><h3>Feedback und Rückfragen</h3><p>Geteilt mit der lernenden Person und den zugewiesenen Mentoren. Kein privates Journal.</p></div><button class="learn-primary" type="button" (click)="feedbackFor(null,'PLATFORM')">✦ Feedback geben</button></div>
+  <details><summary>Letzte Änderungen (Aufgaben und Ziele)</summary>@for(c of d.changes;track $index){<p>{{c.happenedAt}} · {{changeTitle(c.targetId)}} · {{c.action}} · Revision {{c.revision}}</p>}</details>
+  @for(f of d.feedback;track f.id){<article class="learn-plan-card"><span class="learn-chip">{{f.kind}}</span><p>{{f.message}}</p><small>{{f.createdAt}} @if(f.taskId){· Aufgabenfeedback}</small></article>}@empty{<p>Noch kein Feedback.</p>}
+ }
+ }@else if(!error()){<p role="status">Workspace wird geladen …</p>}
+ @if(feedbackEditor();as f){<form class="learn-form learn-feedback" (submit)="sendFeedback($event)"><h3>{{f.kind==='PLATFORM'?'Feedback zu Bibinator':f.kind==='BLOCKER'?'Was blockiert dich?':'Konstruktives Feedback'}}</h3><p>Diese Nachricht ist für Lernende und zugewiesene Mentoren sichtbar. Keine vertraulichen oder privaten Inhalte eingeben.</p><label>Nachricht<textarea maxlength="2000" required #msg [value]="message()" (input)="message.set(msg.value)" placeholder="Was funktioniert gut, was braucht Verbesserung?"></textarea></label><div class="learn-actions"><button class="learn-primary" type="submit" [disabled]="busy()||!message().trim()">Feedback senden</button><button type="button" (click)="feedbackEditor.set(null)">Abbrechen</button></div></form>}
+</section>

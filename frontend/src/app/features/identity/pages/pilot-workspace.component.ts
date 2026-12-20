@@ -1,3 +1,4 @@
+import {LearningWorkspaceComponent} from './learning-workspace.component';
 import {Component,computed,effect,inject,input,signal} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {forkJoin,switchMap} from 'rxjs';
@@ -8,7 +9,7 @@ interface Directory{id:string;displayName:string;roles:string[];}
 interface Assignment{mentorId:string;apprenticeId:string;}
 interface Profile{id:string;displayName:string;cohortId:string|null;semester:number|null;revision:number;editable:boolean;}
 interface Audit{actorId:string;targetId:string;mentorId:string|null;action:string;occurredAt:string;}
-@Component({selector:'app-pilot-workspace',templateUrl:'./pilot-workspace.component.html'})
+@Component({selector:'app-pilot-workspace',templateUrl:'./pilot-workspace.component.html',imports:[LearningWorkspaceComponent]})
 export class PilotWorkspaceComponent{
  private readonly http=inject(HttpClient);
  readonly mode=input.required<Mode>();
@@ -17,6 +18,8 @@ export class PilotWorkspaceComponent{
  readonly directory=signal<Directory[]>([]);
  readonly assignments=signal<Assignment[]>([]);
  readonly profiles=signal<Profile[]>([]);
+ readonly activeLearner=signal<string|null>(null);
+ readonly activeProfile=computed(()=>this.profiles().find(p=>p.id===this.activeLearner())??this.profiles()[0]??null);
  readonly events=signal<Audit[]>([]);
  readonly auditAction=signal('');
  readonly auditOffset=signal(0);

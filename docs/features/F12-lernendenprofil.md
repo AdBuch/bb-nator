@@ -2,7 +2,7 @@
 
 | Release | Status | Schutzklassen | Abhängig von |
 | --- | --- | --- | --- |
-| v0.2 | Spezifiziert | B, C (geteilt), D | [F03](F03-datenschutz-mechanismus.md), [F11](F11-nachweise-bewertung.md) |
+| v0.2 | Teil: zugewiesener Lernender, Plan, Aufgaben und Änderungshistorie der Klasse B | B, C (geteilt), D | [F03](F03-datenschutz-mechanismus.md), [F11](F11-nachweise-bewertung.md) |
 
 ## Ziel
 Der Mentor sieht die Entwicklung einer/eines Lernenden über alle Perspektiven an einem Ort.

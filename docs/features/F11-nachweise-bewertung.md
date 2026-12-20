@@ -2,7 +2,7 @@
 
 | Release | Status | Schutzklassen | Abhängig von |
 | --- | --- | --- | --- |
-| v0.2 – v0.6 | Spezifiziert | B | [F10](F10-aufgaben-assistent.md) |
+| v0.2 – v0.6 | Teil: Review-Abschluss mit Feedback; keine automatische Kompetenzbewertung | B | [F10](F10-aufgaben-assistent.md) |
 
 ## Ziel
 Erledigte Aufgaben liefern mögliche Nachweise; erst der Mentor bewertet die Kompetenz.

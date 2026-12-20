@@ -2,7 +2,7 @@
 
 | Release | Status | Schutzklassen | Abhängig von |
 | --- | --- | --- | --- |
-| v0.2 | Spezifiziert (Demo-Vorstufe in PR #6) | B | [F01](F01-identitaet-anmeldung.md), [F03](F03-datenschutz-mechanismus.md), [F10](F10-aufgaben-assistent.md) |
+| v0.2 | Dev-Pilot: zugewiesene Lernende, Aufgabenstatus, Zielbezüge und Review-Feedback | B | [F01](F01-identitaet-anmeldung.md), [F03](F03-datenschutz-mechanismus.md), [F10](F10-aufgaben-assistent.md) |
 
 ## Ziel
 Der Mentor sieht in unter einer Minute, wer heute Unterstützung braucht, was offen ist und welche Ziele fehlen.
