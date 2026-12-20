@@ -33,6 +33,8 @@ services:
       # Flyway migrates as the database owner.
       SPRING_FLYWAY_USER: ${POSTGRES_USER:-bbnator}
       SPRING_FLYWAY_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      # Only the immediate frontend proxy may assert the client address.
+      BBNATOR_TRUSTED_PROXY_HOSTS: frontend
       BBNATOR_TENANT_ID: ${BBNATOR_TENANT_ID:-local}
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
       BBNATOR_BOOTSTRAP_ADMIN: ${BBNATOR_BOOTSTRAP_ADMIN:-}

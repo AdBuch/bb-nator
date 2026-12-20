@@ -49,6 +49,13 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.POST, "/api/v1/session/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/session/me").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/v1/session/logout").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/pilot/accounts").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/pilot/accounts", "/api/v1/pilot/accounts/*/deactivate").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/pilot/directory", "/api/v1/pilot/assignments").hasRole("BB_LEAD")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/pilot/assignments", "/api/v1/pilot/assignments/revoke").hasRole("BB_LEAD")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/pilot/profiles").hasAnyRole("APPRENTICE","MENTOR","BB_LEAD")
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/pilot/profiles/*").hasAnyRole("MENTOR","BB_LEAD")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/pilot/audit").hasRole("AUDITOR")
                         .anyRequest().denyAll())
                 .build();
     }

@@ -1,0 +1,51 @@
+<section class="panel">
+ <h2>{{mode()==='admin'?'Benutzerverwaltung':mode()==='lead'?'Praxisbildner-Zuordnungen':mode()==='audit'?'Zugriffsprotokoll':mode()==='mentor'?'Zugewiesene Lernende':'Mein Ausbildungsprofil'}}</h2>
+ <p role="status" aria-live="polite">{{notice()}}</p>
+ @if(state()==='loading'){<p role="status">Geschützte Daten werden geladen …</p>}
+ @else if(state()==='error'){<p role="alert">Bereich nicht verfügbar oder noch nicht freigeschaltet. Keine Demo-Daten werden angezeigt.</p><button type="button" class="link-button" (click)="reload()">Erneut laden</button>}
+ @else{
+ @if(mode()==='admin'){
+  <p>Nur lokale Freischaltung. Verwende den stabilen LDAP-Subject des individuellen Firmen-/Dev-Kontos; hier werden keine Passwörter erfasst.</p>
+  <form class="task-form" (submit)="create($event)">
+   <label for="pilot-subject">LDAP-Subject</label><input id="pilot-subject" #s [value]="subject()" (input)="subject.set(s.value)" required maxlength="255">
+   <label for="pilot-name">Anzeigename</label><input id="pilot-name" #n [value]="displayName()" (input)="displayName.set(n.value)" required maxlength="120">
+   <label for="pilot-role">Rolle</label><select id="pilot-role" #r [value]="newRole()" (change)="newRole.set(r.value)">@for(role of roles;track role){<option [value]="role">{{role}}</option>}</select>
+   <button type="submit" class="primary-button" [disabled]="busy()">Konto freischalten</button>
+  </form>
+  @for(a of accounts();track a.id){<article class="task-line"><div><strong>{{a.displayName}}</strong><p>{{a.subject}} · {{a.roles.join(', ')}} · {{a.active?'Aktiv':'Deaktiviert'}}</p></div>@if(a.active&&!a.roles.includes('ADMIN')){<button type="button" [disabled]="busy()" (click)="deactivate(a)">Deaktivieren</button>}</article>}
+ } @else if(mode()==='lead'){
+  <p>Eine Zuweisung erlaubt Ausbildungszugriff, keine Einsicht in private oder sensible Dokumente.</p>
+  <form class="task-form" (submit)="assign($event)">
+   <label for="pilot-mentor">Praxisbildner</label><select id="pilot-mentor" #m [value]="mentor()" (change)="mentor.set(m.value)" required><option value="">Auswählen</option>@for(p of mentors();track p.id){<option [value]="p.id">{{p.displayName}}</option>}</select>
+   <label for="pilot-apprentice">Lernende Person</label><select id="pilot-apprentice" #a [value]="apprentice()" (change)="apprentice.set(a.value)" required><option value="">Auswählen</option>@for(p of apprentices();track p.id){<option [value]="p.id">{{p.displayName}}</option>}</select>
+   <button type="submit" class="primary-button" [disabled]="busy()">Zuordnen</button>
+  </form>
+  @for(a of assignments();track a.mentorId+a.apprenticeId){<article class="task-line"><strong>{{name(a.mentorId)}} → {{name(a.apprenticeId)}}</strong><button type="button" [disabled]="busy()" (click)="revoke(a)">Aufheben</button></article>} @empty {<p>Keine Zuordnungen.</p>}
+ } @else if(mode()==='audit'){
+  <p>Technische Metadaten, ohne Inhalte. Fremde Profilzugriffe werden pro Person und UTC-Tag zusammengefasst.</p>
+  <label for="pilot-audit-action">Ereignistyp</label>
+  <select id="pilot-audit-action" #action [value]="auditAction()" (change)="filterAudit(action.value)">
+   <option value="">Alle Ereignisse</option>
+   @for(type of auditActions;track type){<option [value]="type">{{type}}</option>}
+  </select>
+  <div class="task-actions">
+   <button type="button" [disabled]="auditOffset()===0" (click)="auditPage(-1)">Zurück</button>
+   <span>Seite {{auditOffset()/auditPageSize+1}}</span>
+   <button type="button" [disabled]="events().length<auditPageSize" (click)="auditPage(1)">Weiter</button>
+  </div>
+  @for(e of events();track $index){<article class="task-line"><strong>{{e.action}}</strong><p>{{e.occurredAt}} · Akteur {{e.actorId}} · Ziel {{e.targetId}} @if(e.mentorId){· Mentor {{e.mentorId}}}</p></article>} @empty{<p>Keine Ereignisse.</p>}
+ } @else {
+  @for(p of profiles();track p.id){<article class="task-line"><div><strong>{{p.displayName}}</strong><p>{{cohortLabel(p.cohortId)}} @if(p.semester){· Semester {{p.semester}}}</p>
+    @if(modules(p).length){<p>Schulmodule dieses Lehrjahrs (Referenz): @for(m of modules(p);track m.code){<span>M{{m.code}} · </span>}</p><p>ÜK-Referenzen: @for(m of courses(p);track m.code){<span>M{{m.code}} · </span>} @empty{Keine}</p>}
+   </div>@if(mode()==='mentor'&&p.editable){<button type="button" [disabled]="busy()" (click)="edit(p)">BBW-Profil bearbeiten</button>}</article>}
+   @empty{<p>Keine zugewiesenen Lernenden oder kein eigenes Ausbildungsprofil.</p>}
+   @if(selected();as p){<form class="task-form" (submit)="save($event)">
+    <h3>{{p.displayName}} · Profil</h3>
+    <label for="pilot-cohort">BBW-Planversion</label><select id="pilot-cohort" #c [value]="cohort()" (change)="cohort.set(c.value)" required><option value="">Auswählen</option>@for(v of cohorts;track v.id){<option [value]="v.id">{{v.start}}–{{v.end}} · v{{v.version}}</option>}</select>
+    <label for="pilot-semester">Aktuelles Semester</label><select id="pilot-semester" #s [value]="semester().toString()" (change)="semester.set(+s.value)">@for(v of semesters;track v){<option [value]="v.toString()">{{v}}</option>}</select>
+    <button type="submit" class="primary-button" [disabled]="busy()">Profil speichern</button><button type="button" (click)="selected.set(null)" [disabled]="busy()">Abbrechen</button>
+   </form>}
+   <p>Semester und Module sind Planungsreferenzen, keine Kompetenznachweise. Aufgaben, persönliche Modulabweichungen, Noten und Dokumente sind im echten Pilotbereich noch nicht freigeschaltet.</p>
+ }
+ }
+</section>

@@ -2,7 +2,7 @@
 
 | Release | Status | Schutzklassen | Abhängig von |
 | --- | --- | --- | --- |
-| v0.2 | Umgesetzt (API, PR #10); Anmeldemaske und Benutzerverwaltung offen | A | [F02](F02-mandantenfaehigkeit.md) |
+| v0.2 | LDAP-Login und UI umgesetzt; Dev-Pilot-Kontoverwaltung zur Review-Freigabe | A | [F02](F02-mandantenfaehigkeit.md) |
 
 ## Ziel
 Benutzer melden sich mit ihrem Firmenkonto an. BB-NATOR kennt nur Benutzer, die lokal angelegt und aktiv sind, und vergibt Rollen selbst.
@@ -51,10 +51,12 @@ Login-Name und Anzeigename sind Klasse A. Fehlgeschlagene Logins werden ohne Pas
 - Erster Admin über `BBNATOR_BOOTSTRAP_ADMIN`
 - Laufzeitrolle `bbnator_app`, Passwort aus `APP_DB_PASSWORD` (wird bei Updates automatisch erzeugt, falls es fehlt)
 
+- Aktivierbare Pilot-API/UI: lokale Benutzerfreischaltung mit initialer Rolle, Deaktivierung, Mentorzuweisung; keine lokalen Passwörter.
+- [Collab Dev-Pilot](../process/COLLAB_DEV_PILOT.md)
+
 ## Noch offen
-- Anmeldemaske im Angular-Client
-- Benutzer- und Rollenverwaltung (API und UI)
-- Schutz gegen Durchprobieren von Passwörtern (Rate Limiting)
+- Collab-Dev-Verzeichnis und Ingress-Rate-Limits konfigurieren; lokale, begrenzte Anmelderate pro Pod implementiert.
+- Rollenänderung/Reaktivierung und weitere Admin-Konten nur über separat freizugebenden Operatorprozess; keine Selbsteskalation im Pilot.
 - Antwortzeiten bei unbekanntem Konto und falschem Passwort angleichen
 
 ## Quellen

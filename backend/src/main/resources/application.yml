@@ -41,10 +41,17 @@ server:
     include-stacktrace: never
 
 bbnator:
+  pilot:
+    enabled: ${BBNATOR_PILOT_ENABLED:false}
   demo:
     # The demo profile refuses to start unless this is explicitly true (see DemoSafetyGuard).
     acknowledged: ${BBNATOR_DEMO_ACKNOWLEDGED:false}
   auth:
+    login-limit:
+      attempts: ${BBNATOR_LOGIN_LIMIT_ATTEMPTS:60}
+      capacity: ${BBNATOR_LOGIN_LIMIT_CAPACITY:4096}
+      window: ${BBNATOR_LOGIN_LIMIT_WINDOW:60s}
+    trusted-proxy-hosts: ${BBNATOR_TRUSTED_PROXY_HOSTS:}
     tenant-id: ${BBNATOR_TENANT_ID:local}
     ldap:
       # Empty URL disables sign-in: every login attempt is answered with 503.

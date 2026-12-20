@@ -1,0 +1,134 @@
+package ch.bbnator.pilot;
+
+import ch.bbnator.identity.application.SignedInUser;
+import ch.bbnator.identity.domain.Role;
+import ch.bbnator.integration.PostgresTestConfiguration;
+import ch.bbnator.pilot.application.PilotAccessService;
+import ch.bbnator.privacy.domain.Protection;
+import jakarta.servlet.http.Cookie;
+import java.util.*;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.http.MediaType;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringBootTest(properties={"bbnator.pilot.enabled=true","server.servlet.session.cookie.secure=true"})
+@AutoConfigureMockMvc
+@Import(PostgresTestConfiguration.class)
+class PilotAccessIntegrationTest {
+ @Autowired MockMvc mvc;
+ @Autowired JdbcTemplate jdbc;
+ private record Person(UUID id, MockHttpSession session){}
+ private Person person(String tenant,String subject,Role role){
+  jdbc.update("INSERT INTO tenant(id,name) VALUES(?,?) ON CONFLICT DO NOTHING",tenant,tenant);
+  UUID id=UUID.randomUUID();
+  jdbc.update("INSERT INTO app_user(id,tenant_id,ldap_subject,display_name,active) VALUES(?,?,?,?,true)",id,tenant,subject,subject);
+  jdbc.update("INSERT INTO role_assignment(id,tenant_id,user_id,role) VALUES(?,?,?,?)",UUID.randomUUID(),tenant,id,role.name());
+  var principal=new SignedInUser(id,tenant,subject,subject,Set.of(role));
+  var ctx=SecurityContextHolder.createEmptyContext();
+  ctx.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(principal,null,List.of(new SimpleGrantedAuthority("ROLE_"+role.name()))));
+  var session=new MockHttpSession();
+  session.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,ctx);
+  return new Person(id,session);
+ }
+ private MockHttpServletRequestBuilder write(MockHttpServletRequestBuilder req,Person p,String json)throws Exception{
+  Cookie csrf=mvc.perform(get("/api/v1/session/csrf").session(p.session()).secure(true)).andExpect(status().isOk()).andReturn().getResponse().getCookie("XSRF-TOKEN");
+  assertThat(csrf).isNotNull();
+  return req.session(p.session()).secure(true).cookie(csrf).header("X-XSRF-TOKEN",csrf.getValue()).contentType(MediaType.APPLICATION_JSON).content(json);
+ }
+ private static String pair(Person mentor,Person learner){return "{\"mentorId\":\""+mentor.id()+"\",\"apprenticeId\":\""+learner.id()+"\"}";}
+ @Test void pilotAccountsAndRoleBoundProfiles()throws Exception{
+  Person admin=person("pilot-one","admin",Role.ADMIN), lead=person("pilot-one","lead",Role.BB_LEAD);
+  Person mentor=person("pilot-one","mentor",Role.MENTOR), learner=person("pilot-one","learner",Role.APPRENTICE);
+  Person other=person("pilot-one","other",Role.APPRENTICE), foreign=person("pilot-two","foreign",Role.APPRENTICE);
+  Person mentorTwo=person("pilot-one","mentor-two",Role.MENTOR);
+  Person auditor=person("pilot-one","auditor",Role.AUDITOR);
+  String base="/api/v1/pilot";
+  String newAccount="{\"subject\":\"dev-new\",\"displayName\":\"Fiktiv\",\"role\":\"APPRENTICE\"}";
+  mvc.perform(get(base+"/accounts")).andExpect(status().isForbidden());
+  mvc.perform(get(base+"/accounts").session(learner.session())).andExpect(status().isForbidden());
+  mvc.perform(post(base+"/accounts").session(admin.session()).contentType(MediaType.APPLICATION_JSON).content(newAccount)).andExpect(status().isForbidden());
+  mvc.perform(write(post(base+"/accounts"),admin,newAccount)).andExpect(status().isCreated()).andExpect(jsonPath("$.subject").value("dev-new"));
+  mvc.perform(write(post(base+"/accounts"),admin,newAccount)).andExpect(status().isConflict());
+  mvc.perform(write(post(base+"/accounts"),admin,newAccount.replace("APPRENTICE","ADMIN"))).andExpect(status().isBadRequest());
+  mvc.perform(get(base+"/profiles").session(admin.session())).andExpect(status().isForbidden());
+  mvc.perform(get(base+"/profiles").session(mentor.session())).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+  mvc.perform(write(post(base+"/assignments"),lead,pair(mentor,foreign))).andExpect(status().isForbidden());
+  mvc.perform(write(post(base+"/assignments"),lead,pair(mentor,learner))).andExpect(status().isNoContent());
+  mvc.perform(write(post(base+"/assignments"),lead,pair(mentorTwo,learner))).andExpect(status().isNoContent());
+  mvc.perform(write(post(base+"/assignments/revoke"),lead,pair(mentorTwo,learner))).andExpect(status().isNoContent());
+  mvc.perform(get(base+"/profiles").session(mentorTwo.session())).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+  mvc.perform(get(base+"/profiles").session(mentor.session())).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].id").value(learner.id().toString())).andExpect(jsonPath("$[0].editable").value(true));
+  String change="{\"cohortId\":\"bbw-app2024-v3\",\"semester\":5,\"revision\":0}";
+  mvc.perform(write(patch(base+"/profiles/"+other.id()),mentor,change)).andExpect(status().isForbidden());
+  mvc.perform(write(patch(base+"/profiles/"+foreign.id()),mentor,change)).andExpect(status().isForbidden());
+  mvc.perform(write(patch(base+"/profiles/"+learner.id()),learner,change)).andExpect(status().isForbidden());
+  mvc.perform(write(patch(base+"/profiles/"+learner.id()),mentor,change.replace("\"bbw-app2024-v3\"","\"unknown\""))).andExpect(status().isBadRequest());
+  mvc.perform(write(patch(base+"/profiles/"+learner.id()),mentor,change)).andExpect(status().isOk()).andExpect(jsonPath("$.revision").value(1));
+  mvc.perform(write(patch(base+"/profiles/"+learner.id()),mentor,change)).andExpect(status().isConflict());
+  mvc.perform(get(base+"/profiles").session(learner.session())).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].semester").value(5)).andExpect(jsonPath("$[0].editable").value(false));
+  mvc.perform(write(post(base+"/accounts/"+other.id()+"/deactivate"),admin,"{}")).andExpect(status().isNoContent());
+  // Repeated reads must not drown account changes or log the owner's own reads.
+  for(int i=0;i<205;i++) {
+   mvc.perform(get(base+"/profiles").session(mentor.session())).andExpect(status().isOk());
+  }
+  assertThat(jdbc.queryForObject("SELECT count(*) FROM pilot_access_event WHERE tenant_id=? AND actor_id=? AND target_id=? AND action='PROFILE_READ'",Integer.class,"pilot-one",mentor.id(),learner.id())).isEqualTo(1);
+  assertThat(jdbc.queryForObject("SELECT count(*) FROM pilot_access_event WHERE tenant_id=? AND actor_id=? AND action='PROFILE_READ'",Integer.class,"pilot-one",learner.id())).isZero();
+  mvc.perform(get(base+"/audit").session(admin.session())).andExpect(status().isForbidden());
+  mvc.perform(get(base+"/audit").session(auditor.session()).param("action","ACCOUNT_DEACTIVATED"))
+   .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].targetId").value(other.id().toString()));
+  mvc.perform(get(base+"/audit").session(auditor.session()).param("action","UNKNOWN")).andExpect(status().isBadRequest());
+  mvc.perform(get(base+"/audit").session(auditor.session()).param("limit","201")).andExpect(status().isBadRequest());
+  mvc.perform(get(base+"/audit").session(auditor.session()).param("offset","-1")).andExpect(status().isBadRequest());
+  var firstPage=mvc.perform(get(base+"/audit").session(auditor.session()).param("limit","1")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1)).andReturn().getResponse().getContentAsString();
+  var secondPage=mvc.perform(get(base+"/audit").session(auditor.session()).param("limit","1").param("offset","1")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1)).andReturn().getResponse().getContentAsString();
+  assertThat(firstPage).isNotEqualTo(secondPage);
+  var audit=mvc.perform(get(base+"/audit").session(auditor.session())).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+  assertThat(audit).contains("PROFILE_UPDATED","ACCOUNT_CREATED","ACCOUNT_DEACTIVATED",mentor.id().toString(),mentorTwo.id().toString()).doesNotContain("dev-new","bbw-app2024-v3","displayName");
+  assertThat(jdbc.queryForObject("SELECT count(DISTINCT mentor_id) FROM pilot_access_event WHERE tenant_id=? AND target_id=? AND action=?",Integer.class,"pilot-one",learner.id(),"ASSIGNMENT_CREATED")).isEqualTo(2);
+  assertThat(jdbc.queryForObject("SELECT mentor_id FROM pilot_access_event WHERE tenant_id=? AND target_id=? AND action=?",UUID.class,"pilot-one",learner.id(),"ASSIGNMENT_REVOKED")).isEqualTo(mentorTwo.id());
+  mvc.perform(write(post(base+"/assignments/revoke"),lead,pair(mentor,learner))).andExpect(status().isNoContent());
+  mvc.perform(get(base+"/profiles").session(mentor.session())).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+  mvc.perform(write(patch(base+"/profiles/"+learner.id()),mentor,change)).andExpect(status().isForbidden());
+  mvc.perform(write(post(base+"/accounts/"+learner.id()+"/deactivate"),admin,"{}")).andExpect(status().isNoContent());
+  mvc.perform(get(base+"/profiles").session(learner.session())).andExpect(status().isForbidden());
+  jdbc.update("INSERT INTO pilot_apprentice_profile(tenant_id,user_id,cohort_id,semester,revision) VALUES(?,?,?,?,1)","pilot-two",foreign.id(),"bbw-app2026-v1",1);
+  jdbc.execute((org.springframework.jdbc.core.ConnectionCallback<Void>) connection -> {
+   boolean autoCommit=connection.getAutoCommit();
+   try {
+    connection.setAutoCommit(false);
+    try(var stmt=connection.createStatement()){
+     stmt.execute("SET LOCAL ROLE bbnator_app");
+     stmt.execute("SELECT set_config('app.tenant_id','pilot-one',true)");
+     try(var rows=stmt.executeQuery("SELECT count(*) FROM pilot_apprentice_profile WHERE tenant_id='pilot-two'")){
+      rows.next();assertThat(rows.getInt(1)).isZero();
+     }
+     try(var rows=stmt.executeQuery("SELECT count(*) FROM pilot_apprentice_profile WHERE tenant_id='pilot-one'")){
+      rows.next();assertThat(rows.getInt(1)).isEqualTo(1);
+     }
+    }
+   } finally {connection.rollback();connection.setAutoCommit(autoCommit);}
+   return null;
+  });
+  assertThat(jdbc.queryForObject("SELECT has_table_privilege('bbnator_app','pilot_access_event','DELETE')",Boolean.class)).isFalse();
+  assertThat(jdbc.queryForObject("SELECT has_table_privilege('bbnator_app','pilot_access_event','UPDATE')",Boolean.class)).isFalse();
+ }
+ @Test void pilotDataRecordsHaveProtectionClass(){
+  Arrays.stream(PilotAccessService.class.getDeclaredClasses())
+   .filter(type -> type.isRecord() && PilotAccessService.PersonalRecord.class.isAssignableFrom(type))
+   .forEach(type -> assertThat(type.isAnnotationPresent(Protection.class)).as(type.getName()).isTrue());
+ }
+}

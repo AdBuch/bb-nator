@@ -5,6 +5,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /** A locally registered user. A successful directory bind alone grants nothing without this record. */
+@ch.bbnator.privacy.domain.Protection(ch.bbnator.privacy.domain.Protection.Level.A)
 public record UserAccount(UUID id, String tenantId, String subject, String displayName, boolean active, Set<Role> roles) {
     public UserAccount {
         Objects.requireNonNull(id, "id");
