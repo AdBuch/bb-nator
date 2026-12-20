@@ -2,7 +2,7 @@
 
 | Release | Status | Schutzklassen | Abhängig von |
 | --- | --- | --- | --- |
-| v0.3 | Spezifiziert (Lernenden-Seite noch dünn) | B, C | [F03](F03-datenschutz-mechanismus.md), [F04](F04-einwilligungen.md) |
+| v0.3 | v0.2-Vorstufe: Aufgaben, Plan, Blocker und geteiltes Feedback; Tagesreflexion offen | B, C | [F03](F03-datenschutz-mechanismus.md), [F04](F04-einwilligungen.md) |
 
 ## Ziel
 Lernende sehen ihre Aufgaben und Ziele und halten fest, was sie erreicht haben.

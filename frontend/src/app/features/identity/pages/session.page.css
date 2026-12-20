@@ -1,0 +1,10 @@
+:host{display:block;min-height:100vh}
+.session-shell{background:#101326}
+.session-sidebar .sidebar-note p{color:#b5bfda;font-size:12px;margin:6px 0 12px;overflow-wrap:anywhere}
+.session-sidebar .sidebar-note button{background:#252947;color:#fff;border:1px solid #565f80;border-radius:8px;padding:9px 12px;cursor:pointer}
+.session-sidebar .sidebar-note strong{overflow-wrap:anywhere}
+.session-sidebar .nav button{font-size:18px;min-height:46px}
+.session-sidebar button:focus-visible{outline:3px solid #67e8f9;outline-offset:2px}
+.session-shell .worlds-main .topbar{margin-bottom:14px}
+.session-shell main:not(.worlds-main){background:#f5f7fc;min-height:100vh}
+@media(max-width:650px){.session-sidebar .nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.session-sidebar .nav button{padding:9px;min-height:42px}.session-sidebar .sidebar-note{display:block;margin-top:4px}.session-sidebar .sidebar-note p{display:none}}

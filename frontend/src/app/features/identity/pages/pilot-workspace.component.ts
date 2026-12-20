@@ -1,4 +1,5 @@
-import {Component,computed,effect,inject,input,signal} from '@angular/core';
+import {LearningWorkspaceComponent} from './learning-workspace.component';
+import {Component,computed,effect,inject,input,output,signal} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {forkJoin,switchMap} from 'rxjs';
 import {bbwCohorts,schoolModules,coursesForYear,learningYear} from '../../education-plan/domain/zurich-module-plan';
@@ -8,15 +9,22 @@ interface Directory{id:string;displayName:string;roles:string[];}
 interface Assignment{mentorId:string;apprenticeId:string;}
 interface Profile{id:string;displayName:string;cohortId:string|null;semester:number|null;revision:number;editable:boolean;}
 interface Audit{actorId:string;targetId:string;mentorId:string|null;action:string;occurredAt:string;}
-@Component({selector:'app-pilot-workspace',templateUrl:'./pilot-workspace.component.html'})
+@Component({selector:'app-pilot-workspace',templateUrl:'./pilot-workspace.component.html',imports:[LearningWorkspaceComponent],styleUrl:'./pilot-workspace.component.css'})
 export class PilotWorkspaceComponent{
  private readonly http=inject(HttpClient);
  readonly mode=input.required<Mode>();
+ readonly section=input<'tasks'|'plan'|'feedback'>('tasks');
+ readonly sectionChange=output<'tasks'|'plan'|'feedback'>();
+ readonly targetLearner=input<string|null>(null);
+ readonly targetTask=input<string|null>(null);
+ readonly selectedTask=computed(()=>this.activeProfile()?.id===this.targetLearner()?this.targetTask():null);
  readonly base='/api/v1/pilot';
  readonly accounts=signal<Account[]>([]);
  readonly directory=signal<Directory[]>([]);
  readonly assignments=signal<Assignment[]>([]);
  readonly profiles=signal<Profile[]>([]);
+ readonly activeLearner=signal<string|null>(null);
+ readonly activeProfile=computed(()=>this.profiles().find(p=>p.id===this.activeLearner())??this.profiles()[0]??null);
  readonly events=signal<Audit[]>([]);
  readonly auditAction=signal('');
  readonly auditOffset=signal(0);
@@ -40,6 +48,7 @@ export class PilotWorkspaceComponent{
  readonly mentors=computed(()=>this.directory().filter(r=>r.roles.includes('MENTOR')||r.roles.includes('BB_LEAD')));
  readonly apprentices=computed(()=>this.directory().filter(r=>r.roles.includes('APPRENTICE')));
  constructor(){
+  effect(()=>{this.activeLearner.set(this.targetLearner());});
   effect(cleanup=>{
    const mode=this.mode();this.refresh();
    this.state.set('loading');this.accounts.set([]);this.directory.set([]);this.assignments.set([]);this.profiles.set([]);this.events.set([]);this.selected.set(null);
@@ -47,7 +56,7 @@ export class PilotWorkspaceComponent{
    const sub=mode==='admin'?this.http.get<Account[]>(this.base+'/accounts').subscribe({next:r=>{this.accounts.set(r);ok();},error:fail})
     :mode==='lead'?forkJoin({directory:this.http.get<Directory[]>(this.base+'/directory'),assignments:this.http.get<Assignment[]>(this.base+'/assignments')}).subscribe({next:r=>{this.directory.set(r.directory);this.assignments.set(r.assignments);ok();},error:fail})
     :mode==='audit'?this.http.get<Audit[]>(this.base+'/audit',{params:{action:this.auditAction(),limit:this.auditPageSize,offset:this.auditOffset()}}).subscribe({next:r=>{this.events.set(r);ok();},error:fail})
-    :this.http.get<Profile[]>(this.base+'/profiles').subscribe({next:r=>{this.profiles.set(r);ok();},error:fail});
+    :this.http.get<Profile[]>(this.base+'/profiles').subscribe({next:r=>{this.profiles.set(r.filter(p=>mode==='mentor'?p.editable:!p.editable));ok();},error:fail});
    cleanup(()=>sub.unsubscribe());
   });
  }

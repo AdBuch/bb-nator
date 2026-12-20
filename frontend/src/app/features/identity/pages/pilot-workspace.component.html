@@ -1,4 +1,4 @@
-<section class="panel">
+<section class="panel" [class.pilot-world]="mode()==='mentor'||mode()==='learner'">
  <h2>{{mode()==='admin'?'Benutzerverwaltung':mode()==='lead'?'Praxisbildner-Zuordnungen':mode()==='audit'?'Zugriffsprotokoll':mode()==='mentor'?'Zugewiesene Lernende':'Mein Ausbildungsprofil'}}</h2>
  <p role="status" aria-live="polite">{{notice()}}</p>
  @if(state()==='loading'){<p role="status">Geschützte Daten werden geladen …</p>}
@@ -35,17 +35,18 @@
   </div>
   @for(e of events();track $index){<article class="task-line"><strong>{{e.action}}</strong><p>{{e.occurredAt}} · Akteur {{e.actorId}} · Ziel {{e.targetId}} @if(e.mentorId){· Mentor {{e.mentorId}}}</p></article>} @empty{<p>Keine Ereignisse.</p>}
  } @else {
-  @for(p of profiles();track p.id){<article class="task-line"><div><strong>{{p.displayName}}</strong><p>{{cohortLabel(p.cohortId)}} @if(p.semester){· Semester {{p.semester}}}</p>
+  <div class="profile-strip">@for(p of profiles();track p.id){<article class="task-line profile-card" [class.chosen]="activeProfile()?.id===p.id"><div><strong>{{p.displayName}}</strong><p>{{cohortLabel(p.cohortId)}} @if(p.semester){· Semester {{p.semester}}}</p>
     @if(modules(p).length){<p>Schulmodule dieses Lehrjahrs (Referenz): @for(m of modules(p);track m.code){<span>M{{m.code}} · </span>}</p><p>ÜK-Referenzen: @for(m of courses(p);track m.code){<span>M{{m.code}} · </span>} @empty{Keine}</p>}
-   </div>@if(mode()==='mentor'&&p.editable){<button type="button" [disabled]="busy()" (click)="edit(p)">BBW-Profil bearbeiten</button>}</article>}
-   @empty{<p>Keine zugewiesenen Lernenden oder kein eigenes Ausbildungsprofil.</p>}
+   </div><button type="button" [attr.aria-pressed]="activeProfile()?.id===p.id" (click)="activeLearner.set(p.id)">Workspace öffnen</button>@if(mode()==='mentor'&&p.editable){<button type="button" [disabled]="busy()" (click)="edit(p)">BBW-Profil bearbeiten</button>}</article>}
+   @empty{<p>Keine zugewiesenen Lernenden oder kein eigenes Ausbildungsprofil.</p>}</div>
    @if(selected();as p){<form class="task-form" (submit)="save($event)">
     <h3>{{p.displayName}} · Profil</h3>
     <label for="pilot-cohort">BBW-Planversion</label><select id="pilot-cohort" #c [value]="cohort()" (change)="cohort.set(c.value)" required><option value="">Auswählen</option>@for(v of cohorts;track v.id){<option [value]="v.id">{{v.start}}–{{v.end}} · v{{v.version}}</option>}</select>
     <label for="pilot-semester">Aktuelles Semester</label><select id="pilot-semester" #s [value]="semester().toString()" (change)="semester.set(+s.value)">@for(v of semesters;track v){<option [value]="v.toString()">{{v}}</option>}</select>
     <button type="submit" class="primary-button" [disabled]="busy()">Profil speichern</button><button type="button" (click)="selected.set(null)" [disabled]="busy()">Abbrechen</button>
    </form>}
-   <p>Semester und Module sind Planungsreferenzen, keine Kompetenznachweise. Aufgaben, persönliche Modulabweichungen, Noten und Dokumente sind im echten Pilotbereich noch nicht freigeschaltet.</p>
+   <p>Semester und Module sind Planungsreferenzen, keine Kompetenznachweise. Noten und Dokumente sind nicht freigeschaltet.</p>
+   @if(activeProfile();as selectedProfile){<app-learning-workspace [learner]="selectedProfile.id" [learnerName]="selectedProfile.displayName" [semester]="selectedProfile.semester" [section]="section()" [targetTask]="selectedTask()" (sectionChange)="sectionChange.emit($event)"/>}
  }
  }
 </section>

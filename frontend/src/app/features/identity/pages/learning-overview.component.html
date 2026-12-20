@@ -1,0 +1,22 @@
+<section class="overview" aria-label="Lernübersicht">
+ @if(activity()){<h1>Tagesrückblick</h1><p>Erfasste Ausbildungsaktionen · Zeitzone Europa/Zürich. Keine Arbeitszeitmessung oder Kompetenzbewertung.</p>}
+ @else{<h2>Entwicklung im Überblick</h2>}
+ @if(loading()){<p role="status">Geschützte Daten werden geladen …</p>}
+ @else if(error()){<p role="alert">{{error()}}</p><button type="button" (click)="retry.emit()">Erneut laden</button>}
+ @else if(overview();as o){
+  @if(!activity()){
+   <div class="team-grid">@for(l of o.learners;track l.learnerId){
+    <article><span class="tag">{{l.self?'Mein Profil':'Lernende Person'}}</span><h3>{{l.name}}</h3><p>Semester {{l.semester??'offen'}}</p>
+     <div class="numbers"><div><strong>{{l.open}}</strong><small>Offen</small></div><div><strong>{{l.review}}</strong><small>Review</small></div><div><strong>{{l.blocked}}</strong><small>Blockiert</small></div><div><strong>{{l.mapped}}/25</strong><small>BiVo-Bezug</small></div></div>
+     <p>{{l.plannedMinutes/60}} h geplanter Restaufwand · keine Ist-Zeit</p><button type="button" (click)="open.emit(l)">Workspace öffnen ↗</button></article>
+   }@empty{<p>Keine zugewiesenen Ausbildungsprofile.</p>}</div>
+  }@else{
+   <label>Tag <input type="date" #day [value]="o.day" (change)="dayChange.emit(day.value)"></label>
+   <p>Quelle: Bibinator · Aufgaben, Ziele und Feedback. Jira, GitLab und Spiele sind noch nicht synchronisiert.</p>
+   <div class="timeline">@for(e of o.activity;track $index){
+    <article><div class="time"><strong>{{time(e.occurredAt)}}</strong><small>BIBINATOR</small></div><div><strong>{{labels[e.action]??e.action}} · {{e.title}}</strong><p>{{e.learnerName}} · Akteur: {{e.actorName}}</p></div><button type="button" (click)="open.emit(e)">Öffnen ↗</button></article>
+   }@empty{<p>Keine erfassten Aktionen für diesen Tag. Das sagt nichts über geleistete Arbeit aus.</p>}</div>
+   <div class="paging"><button type="button" [disabled]="offset()===0" (click)="pageChange.emit(-1)">Zurück</button><span>Seite {{offset()/100+1}}</span><button type="button" [disabled]="!o.activityHasMore" (click)="pageChange.emit(1)">Weiter</button></div>
+  }
+ }
+</section>

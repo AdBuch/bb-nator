@@ -9,12 +9,14 @@
 | v0.1 Foundation | abgeschlossen, in `main` |
 | v0.2a Demo ([F27](features/F27-demo-updater.md)) | in `release/0.2-learning-path` (PR #6) |
 | Mandanten-Schema und RLS ([F02](features/F02-mandantenfaehigkeit.md)) | Grundlage in `release/0.2-learning-path` (PR #8) |
-| Identität und Login ([F01](features/F01-identitaet-anmeldung.md)) | LDAP-Login und Anmeldemaske im Release; aktivierbare Dev-Pilot-Verwaltung im Folge-PR |
+| Identität und Login ([F01](features/F01-identitaet-anmeldung.md)) | LDAP-Login und Anmeldemaske im Release; Dev-Pilot-Verwaltung in PR #27 |
 | Laufzeitrolle `bbnator_app` | Mandantentrennung wirkt im laufenden Stack (PR #10) |
 | Tagesrätsel ([F29](features/F29-tagesraetsel.md)) | Git- und SQL-Rätsel (je 150) im Frontend, Branch `feat/0.5-daily-puzzles` |
 
 | Release-Konsolidierung | PRs #22–26 gemergt; Release-CI grün |
-| Dev-Pilot Identität/Datenschutz | Rollen, Mentorzuweisung, BBW-Kohorte/Semester und Audit-Metadaten im Folge-PR; [Collab-Runbook](process/COLLAB_DEV_PILOT.md) |
+| Dev-Pilot Identität/Datenschutz | Rollen, Mentorzuweisung, BBW-Kohorte/Semester und Audit-Metadaten in PR #27; [Collab-Runbook](process/COLLAB_DEV_PILOT.md) |
+
+| Lernprozess 4–6 | Geschützter Dev-Pilot: 7 Perspektiven, Aufgaben, Lernenden-Workspace, Feedback, echte Home-Aufgabenvorschau, Teamübersicht und Tagesrückblick im Feature-PR. |
 
 ## Releases
 

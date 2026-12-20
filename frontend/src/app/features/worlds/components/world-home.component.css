@@ -45,3 +45,5 @@
 @media(max-width:830px){.world-top{grid-template-columns:1fr}.world-challenges{grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr}.world-challenges .world-section-title{grid-column:1/-1}.world-challenge{min-height:155px}.world-hero .world-art{width:100%}}
 @media(max-width:560px){.world-gallery,.world-bottom,.world-challenges{grid-template-columns:1fr}.world-hero{min-height:345px}.world-hero .world-art{width:120%}.world-tile{min-height:210px}.world-actions{gap:6px}.world-primary,.world-secondary{padding:10px 12px}}
 @media(prefers-reduced-motion:reduce){.world-challenge,.world-tile{transition:none}.world-challenge:hover,.world-tile:hover{transform:none}}
+
+.world-task-preview{display:grid;gap:7px;width:100%}.world-task-preview button{display:grid;gap:4px;text-align:left;background:#252940;border:1px solid #4f5477;padding:10px 12px;color:#f4f4ff;border-radius:9px;cursor:pointer;font:inherit;overflow-wrap:anywhere}.world-task-preview button:hover{border-color:#a78bfa}.world-task-preview small{color:#c7c9e3;font-size:12px}

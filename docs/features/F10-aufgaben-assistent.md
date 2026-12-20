@@ -2,7 +2,7 @@
 
 | Release | Status | Schutzklassen | Abhängig von |
 | --- | --- | --- | --- |
-| v0.2 | Spezifiziert | B | [F07](F07-sieben-perspektiven.md) |
+| v0.2 | Dev-Pilot: Entwurf, Zuweisung, n:m Zielmapping, Zeitbudget, Status und Review | B | [F07](F07-sieben-perspektiven.md) |
 
 ## Ziel
 Mentoren erstellen Lernaufgaben, die auf Ziele ausgerichtet sind, statt nur Tickets zu verteilen.

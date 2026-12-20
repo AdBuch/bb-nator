@@ -14,5 +14,11 @@ public class PilotModuleConfiguration{
   if(insecure&&!java.util.Arrays.asList(env.getActiveProfiles()).contains("test"))throw new IllegalStateException("Pilot requires LDAPS; insecure LDAP is test-only");
   return new PilotAccessGateway(jdbc);
 }
+ @Bean ch.bbnator.learning.application.LearningService.Repository learningRepository(JdbcTemplate jdbc){
+  return new ch.bbnator.learning.infrastructure.LearningGateway(jdbc);
+ }
+ @Bean ch.bbnator.learning.application.LearningService learningService(ch.bbnator.learning.application.LearningService.Repository repository){
+  return new ch.bbnator.learning.application.LearningService(repository);
+ }
  @Bean PilotAccessService pilotAccessService(PilotAccessService.Repository repo){return new PilotAccessService(repo);}
 }
