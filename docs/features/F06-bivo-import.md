@@ -2,7 +2,7 @@
 
 | Release | Status | Schutzklassen | Abhängig von |
 | --- | --- | --- | --- |
-| v0.2 | Spezifiziert | A | [F02](F02-mandantenfaehigkeit.md) |
+| v0.2 | Importer und versioniertes Schema implementiert; echte Quelle und UI-Anbindung ausstehend | A | [F02](F02-mandantenfaehigkeit.md) |
 
 ## Ziel
 Die offiziellen Handlungskompetenzen und Leistungsziele stehen versioniert und nachvollziehbar zur Verfügung.
@@ -37,3 +37,5 @@ Keine Personendaten.
 ## Quellen
 - ADR-0002 §4
 - PRODUCT_VISION.md
+
+- Offline-Installationsverfahren: [BiVo-Import](../process/BIVO_IMPORT.md). Validiert lokale, menschlich geprüfte PDF-Extraktion; keine amtlichen Volltexte im Repository.

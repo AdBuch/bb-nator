@@ -77,6 +77,17 @@ class RuntimeRoleIntegrationTest {
     }
 
     @Test
+    void officialCatalogueIsReadOnlyForRuntimeRole() {
+        for (String relation : java.util.List.of("education_catalog.version", "education_catalog.performance_goal")) {
+            assertThat(jdbc.queryForObject("SELECT has_table_privilege('bbnator_app', ?, 'SELECT')", Boolean.class, relation)).isTrue();
+            for (String privilege : java.util.List.of("INSERT", "UPDATE", "DELETE", "TRUNCATE")) {
+                assertThat(jdbc.queryForObject("SELECT has_table_privilege('bbnator_app', ?, ?)", Boolean.class, relation, privilege)).isFalse();
+            }
+        }
+        assertThat(jdbc.queryForObject("SELECT has_schema_privilege('bbnator_app', 'education_catalog', 'CREATE')", Boolean.class)).isFalse();
+    }
+
+    @Test
     void applicationRoleCannotTouchMigrationHistory() {
         Boolean canRead = jdbc.queryForObject(
                 "SELECT has_table_privilege('bbnator_app', 'flyway_schema_history', 'SELECT')", Boolean.class);
