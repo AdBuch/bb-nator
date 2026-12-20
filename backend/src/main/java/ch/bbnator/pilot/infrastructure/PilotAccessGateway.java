@@ -33,6 +33,15 @@ public class PilotAccessGateway implements PilotAccessService.Repository {
  private void event(SignedInUser a,UUID target,UUID mentor,String action){
   jdbc.update("INSERT INTO pilot_access_event(id,tenant_id,actor_id,target_id,mentor_id,action) VALUES(?,?,?,?,?,?)",UUID.randomUUID(),a.tenantId(),a.userId(),target,mentor,action);
  }
+ private void profileRead(SignedInUser actor,UUID target){
+  if (actor.userId().equals(target)) return;
+  jdbc.update("""
+   INSERT INTO pilot_access_event(id,tenant_id,actor_id,target_id,action)
+   VALUES(?,?,?,?,'PROFILE_READ')
+   ON CONFLICT (tenant_id,actor_id,target_id,((occurred_at AT TIME ZONE 'UTC')::date))
+   WHERE action='PROFILE_READ' DO NOTHING
+   """,UUID.randomUUID(),actor.tenantId(),actor.userId(),target);
+ }
  private static List<String> roles(String csv){return csv==null||csv.isEmpty()?List.of():List.of(csv.split(","));}
  private static final String ROLES="COALESCE((SELECT string_agg(r.role,',' ORDER BY r.role) FROM role_assignment r WHERE r.tenant_id=u.tenant_id AND r.user_id=u.id),'')";
  private Account account(String tenant,UUID id){
@@ -55,12 +64,17 @@ public class PilotAccessGateway implements PilotAccessService.Repository {
  @Override @Transactional
  public void deactivate(SignedInUser a,UUID target){
   bind(a,true);check(a,Role.ADMIN);
-  if(target.equals(a.userId())||Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS(SELECT 1 FROM role_assignment WHERE tenant_id=? AND user_id=? AND role='ADMIN')",Boolean.class,a.tenantId(),target)))throw new Denied();
+  if(target.equals(a.userId()) || hasAdminRole(a.tenantId(),target)) throw new Denied();
   if(jdbc.update("UPDATE app_user SET active=false WHERE tenant_id=? AND id=? AND active",a.tenantId(),target)!=1)throw new Denied();
   // Revocation is immediate on subsequent requests; do not retain active assignment edges.
   var revoked=jdbc.query("DELETE FROM mentor_assignment WHERE tenant_id=? AND (mentor_id=? OR apprentice_id=?) RETURNING mentor_id,apprentice_id",(r,n)->new Assignment(r.getObject(1,UUID.class),r.getObject(2,UUID.class)),a.tenantId(),target,target);
   for(Assignment assignment:revoked)event(a,assignment.apprenticeId(),assignment.mentorId(),"ASSIGNMENT_REVOKED");
   event(a,target,"ACCOUNT_DEACTIVATED");
+ }
+ private boolean hasAdminRole(String tenant,UUID target){
+  return Boolean.TRUE.equals(jdbc.queryForObject("""
+   SELECT EXISTS(SELECT 1 FROM role_assignment WHERE tenant_id=? AND user_id=? AND role='ADMIN')
+   """,Boolean.class,tenant,target));
  }
  @Override @Transactional(readOnly=true)
  public List<DirectoryEntry> directory(SignedInUser a){
@@ -85,7 +99,12 @@ public class PilotAccessGateway implements PilotAccessService.Repository {
   if(jdbc.update("INSERT INTO mentor_assignment(id,tenant_id,mentor_id,apprentice_id) VALUES(?,?,?,?) ON CONFLICT DO NOTHING",UUID.randomUUID(),a.tenantId(),p.mentorId(),p.apprenticeId())==1)event(a,p.apprenticeId(),p.mentorId(),"ASSIGNMENT_CREATED");
  }
  private boolean assigned(SignedInUser a,UUID target){
-  return !a.userId().equals(target)&&role(a.tenantId(),a.userId(),Role.MENTOR,Role.BB_LEAD)&&role(a.tenantId(),target,Role.APPRENTICE)&&Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS(SELECT 1 FROM mentor_assignment WHERE tenant_id=? AND mentor_id=? AND apprentice_id=?)",Boolean.class,a.tenantId(),a.userId(),target));
+  if (a.userId().equals(target)) return false;
+  if (!role(a.tenantId(),a.userId(),Role.MENTOR,Role.BB_LEAD)) return false;
+  if (!role(a.tenantId(),target,Role.APPRENTICE)) return false;
+  return Boolean.TRUE.equals(jdbc.queryForObject("""
+   SELECT EXISTS(SELECT 1 FROM mentor_assignment WHERE tenant_id=? AND mentor_id=? AND apprentice_id=?)
+   """,Boolean.class,a.tenantId(),a.userId(),target));
  }
  private static final String PROFILE_SQL="""
   SELECT u.id,u.display_name,p.cohort_id,p.semester,COALESCE(p.revision,0)
@@ -103,7 +122,7 @@ public class PilotAccessGateway implements PilotAccessService.Repository {
    AND ((? AND u.id=?) OR (? AND EXISTS(SELECT 1 FROM mentor_assignment m WHERE m.tenant_id=u.tenant_id AND m.mentor_id=? AND m.apprentice_id=u.id)))
    ORDER BY u.display_name,u.id
    """,PilotAccessGateway::profile,a.tenantId(),own,a.userId(),mentor,a.userId());
-  for(Profile row:rows)event(a,row.id(),"PROFILE_READ");
+  for(Profile row:rows)profileRead(a,row.id());
   return rows.stream().map(row->new Profile(row.id(),row.displayName(),row.cohortId(),row.semester(),row.revision(),mentor&&assigned(a,row.id()))).toList();
  }
  @Override @Transactional
@@ -118,9 +137,13 @@ public class PilotAccessGateway implements PilotAccessService.Repository {
   return new Profile(row.id(),row.displayName(),row.cohortId(),row.semester(),row.revision(),true);
  }
  @Override @Transactional(readOnly=true)
- public List<Audit> audit(SignedInUser a){
+ public List<Audit> audit(SignedInUser a,String action,int limit,int offset){
   bind(a,false);check(a,Role.AUDITOR);
-  return jdbc.query("SELECT actor_id,target_id,mentor_id,action,occurred_at FROM pilot_access_event WHERE tenant_id=? ORDER BY occurred_at DESC,id DESC LIMIT 200",
-   (r,n)->new Audit(r.getObject(1,UUID.class),r.getObject(2,UUID.class),r.getObject(3,UUID.class),r.getString(4),r.getTimestamp(5).toInstant()),a.tenantId());
+  return jdbc.query("""
+   SELECT actor_id,target_id,mentor_id,action,occurred_at FROM pilot_access_event
+   WHERE tenant_id=? AND (?='' OR action=?)
+   ORDER BY occurred_at DESC,id DESC LIMIT ? OFFSET ?
+   """,(r,n)->new Audit(r.getObject(1,UUID.class),r.getObject(2,UUID.class),r.getObject(3,UUID.class),
+    r.getString(4),r.getTimestamp(5).toInstant()),a.tenantId(),action,action,limit,offset);
  }
 }

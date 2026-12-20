@@ -1,6 +1,8 @@
 package ch.bbnator.identity.interfaces.rest;
 
 import ch.bbnator.identity.application.SignedInUser;
+import ch.bbnator.identity.application.LoginAttemptLimiter;
+import ch.bbnator.identity.application.TrustedClientAddress;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -38,16 +40,18 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/v1/session")
 public class SessionController {
-    private final ch.bbnator.identity.application.LoginAttemptLimiter limiter = new ch.bbnator.identity.application.LoginAttemptLimiter(60,4096,java.time.Duration.ofMinutes(1).toNanos(),System::nanoTime);
-    @org.springframework.beans.factory.annotation.Value("${bbnator.auth.trusted-proxy-hosts:}")
-    private String trustedProxyHosts = "";
+    private final LoginAttemptLimiter limiter;
+    private final TrustedClientAddress clientAddress;
     private final AuthenticationManager authenticationManager;
     private final ObjectProvider<CsrfTokenRepository> csrfTokenRepository;
     private final SecurityContextRepository securityContextRepository = new HttpSessionSecurityContextRepository();
 
-    public SessionController(AuthenticationManager authenticationManager, ObjectProvider<CsrfTokenRepository> csrfTokenRepository) {
+    public SessionController(AuthenticationManager authenticationManager, ObjectProvider<CsrfTokenRepository> csrfTokenRepository,
+                             LoginAttemptLimiter limiter, TrustedClientAddress clientAddress) {
         this.authenticationManager = authenticationManager;
         this.csrfTokenRepository = csrfTokenRepository;
+        this.limiter = limiter;
+        this.clientAddress = clientAddress;
     }
 
     public record LoginRequest(@NotBlank @Size(max = 128) String username, @NotBlank @Size(max = 256) String password) {
@@ -68,8 +72,8 @@ public class SessionController {
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@Valid @RequestBody LoginRequest body, HttpServletRequest request, HttpServletResponse response) {
-        if (!limiter.allow(ch.bbnator.identity.application.TrustedClientAddress.resolve(request.getRemoteAddr(), request.getHeader("X-BBNATOR-Client-IP"), trustedProxyHosts))) {
-            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).header("Retry-After", "60").body(Map.of("error", "try_later"));
+        if (!limiter.allow(clientAddress.resolve(request.getRemoteAddr(), request.getHeader("X-BBNATOR-Client-IP")))) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).header("Retry-After", Long.toString(limiter.retryAfterSeconds())).body(Map.of("error", "try_later"));
         }
         Authentication authentication;
         try {

@@ -22,7 +22,17 @@
   </form>
   @for(a of assignments();track a.mentorId+a.apprenticeId){<article class="task-line"><strong>{{name(a.mentorId)}} → {{name(a.apprenticeId)}}</strong><button type="button" [disabled]="busy()" (click)="revoke(a)">Aufheben</button></article>} @empty {<p>Keine Zuordnungen.</p>}
  } @else if(mode()==='audit'){
-  <p>Technische Metadaten, ohne Inhalte. Letzte 200 Ereignisse.</p>
+  <p>Technische Metadaten, ohne Inhalte. Fremde Profilzugriffe werden pro Person und UTC-Tag zusammengefasst.</p>
+  <label for="pilot-audit-action">Ereignistyp</label>
+  <select id="pilot-audit-action" #action [value]="auditAction()" (change)="filterAudit(action.value)">
+   <option value="">Alle Ereignisse</option>
+   @for(type of auditActions;track type){<option [value]="type">{{type}}</option>}
+  </select>
+  <div class="task-actions">
+   <button type="button" [disabled]="auditOffset()===0" (click)="auditPage(-1)">Zurück</button>
+   <span>Seite {{auditOffset()/auditPageSize+1}}</span>
+   <button type="button" [disabled]="events().length<auditPageSize" (click)="auditPage(1)">Weiter</button>
+  </div>
   @for(e of events();track $index){<article class="task-line"><strong>{{e.action}}</strong><p>{{e.occurredAt}} · Akteur {{e.actorId}} · Ziel {{e.targetId}} @if(e.mentorId){· Mentor {{e.mentorId}}}</p></article>} @empty{<p>Keine Ereignisse.</p>}
  } @else {
   @for(p of profiles();track p.id){<article class="task-line"><div><strong>{{p.displayName}}</strong><p>{{cohortLabel(p.cohortId)}} @if(p.semester){· Semester {{p.semester}}}</p>

@@ -1,6 +1,8 @@
 package ch.bbnator.identity.infrastructure;
 
 import ch.bbnator.identity.application.BootstrapAdministrator;
+import ch.bbnator.identity.application.LoginAttemptLimiter;
+import ch.bbnator.identity.application.TrustedClientAddress;
 import ch.bbnator.identity.application.ResolveSignInAccount;
 import ch.bbnator.identity.application.UserAccountRepository;
 import ch.bbnator.tenancy.infrastructure.TenantScope;
@@ -27,6 +29,19 @@ import java.util.List;
 @Configuration(proxyBeanMethods = false)
 public class IdentityModuleConfiguration {
     private static final Logger LOG = LoggerFactory.getLogger(IdentityModuleConfiguration.class);
+
+    @Bean
+    LoginAttemptLimiter loginAttemptLimiter(
+            @Value("${bbnator.auth.login-limit.attempts:60}") int attempts,
+            @Value("${bbnator.auth.login-limit.capacity:4096}") int capacity,
+            @Value("${bbnator.auth.login-limit.window:60s}") java.time.Duration window) {
+        return new LoginAttemptLimiter(attempts, capacity, window.toNanos(), System::nanoTime);
+    }
+
+    @Bean
+    TrustedClientAddress trustedClientAddress(@Value("${bbnator.auth.trusted-proxy-hosts:}") String hosts) {
+        return new TrustedClientAddress(hosts);
+    }
 
     @Bean
     UserAccountRepository userAccountRepository(JdbcTemplate jdbcTemplate) {

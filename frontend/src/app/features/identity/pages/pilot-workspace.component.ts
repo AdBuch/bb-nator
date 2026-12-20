@@ -18,6 +18,10 @@ export class PilotWorkspaceComponent{
  readonly assignments=signal<Assignment[]>([]);
  readonly profiles=signal<Profile[]>([]);
  readonly events=signal<Audit[]>([]);
+ readonly auditAction=signal('');
+ readonly auditOffset=signal(0);
+ readonly auditPageSize=100;
+ readonly auditActions=['ACCOUNT_CREATED','ACCOUNT_DEACTIVATED','ASSIGNMENT_CREATED','ASSIGNMENT_REVOKED','PROFILE_READ','PROFILE_UPDATED'];
  readonly refresh=signal(0);
  readonly state=signal<'loading'|'ready'|'error'>('loading');
  readonly busy=signal(false);
@@ -42,11 +46,13 @@ export class PilotWorkspaceComponent{
    const ok=()=>this.state.set('ready'),fail=()=>{this.state.set('error');};
    const sub=mode==='admin'?this.http.get<Account[]>(this.base+'/accounts').subscribe({next:r=>{this.accounts.set(r);ok();},error:fail})
     :mode==='lead'?forkJoin({directory:this.http.get<Directory[]>(this.base+'/directory'),assignments:this.http.get<Assignment[]>(this.base+'/assignments')}).subscribe({next:r=>{this.directory.set(r.directory);this.assignments.set(r.assignments);ok();},error:fail})
-    :mode==='audit'?this.http.get<Audit[]>(this.base+'/audit').subscribe({next:r=>{this.events.set(r);ok();},error:fail})
+    :mode==='audit'?this.http.get<Audit[]>(this.base+'/audit',{params:{action:this.auditAction(),limit:this.auditPageSize,offset:this.auditOffset()}}).subscribe({next:r=>{this.events.set(r);ok();},error:fail})
     :this.http.get<Profile[]>(this.base+'/profiles').subscribe({next:r=>{this.profiles.set(r);ok();},error:fail});
    cleanup(()=>sub.unsubscribe());
   });
  }
+ filterAudit(action:string){this.auditOffset.set(0);this.auditAction.set(action);}
+ auditPage(delta:number){this.auditOffset.update(offset=>Math.max(0,offset+delta*this.auditPageSize));}
  reload(){this.refresh.update(x=>x+1);}
  name(id:string){return this.directory().find(d=>d.id===id)?.displayName??id;}
  cohortLabel(id:string|null){const c=this.cohorts.find(c=>c.id===id);return c?c.start+'–'+c.end+' · v'+c.version:'Noch nicht zugewiesen';}

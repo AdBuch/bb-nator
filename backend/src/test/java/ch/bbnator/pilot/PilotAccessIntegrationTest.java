@@ -80,9 +80,24 @@ class PilotAccessIntegrationTest {
   mvc.perform(write(patch(base+"/profiles/"+learner.id()),mentor,change)).andExpect(status().isOk()).andExpect(jsonPath("$.revision").value(1));
   mvc.perform(write(patch(base+"/profiles/"+learner.id()),mentor,change)).andExpect(status().isConflict());
   mvc.perform(get(base+"/profiles").session(learner.session())).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].semester").value(5)).andExpect(jsonPath("$[0].editable").value(false));
+  mvc.perform(write(post(base+"/accounts/"+other.id()+"/deactivate"),admin,"{}")).andExpect(status().isNoContent());
+  // Repeated reads must not drown account changes or log the owner's own reads.
+  for(int i=0;i<205;i++) {
+   mvc.perform(get(base+"/profiles").session(mentor.session())).andExpect(status().isOk());
+  }
+  assertThat(jdbc.queryForObject("SELECT count(*) FROM pilot_access_event WHERE tenant_id=? AND actor_id=? AND target_id=? AND action='PROFILE_READ'",Integer.class,"pilot-one",mentor.id(),learner.id())).isEqualTo(1);
+  assertThat(jdbc.queryForObject("SELECT count(*) FROM pilot_access_event WHERE tenant_id=? AND actor_id=? AND action='PROFILE_READ'",Integer.class,"pilot-one",learner.id())).isZero();
   mvc.perform(get(base+"/audit").session(admin.session())).andExpect(status().isForbidden());
+  mvc.perform(get(base+"/audit").session(auditor.session()).param("action","ACCOUNT_DEACTIVATED"))
+   .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].targetId").value(other.id().toString()));
+  mvc.perform(get(base+"/audit").session(auditor.session()).param("action","UNKNOWN")).andExpect(status().isBadRequest());
+  mvc.perform(get(base+"/audit").session(auditor.session()).param("limit","201")).andExpect(status().isBadRequest());
+  mvc.perform(get(base+"/audit").session(auditor.session()).param("offset","-1")).andExpect(status().isBadRequest());
+  var firstPage=mvc.perform(get(base+"/audit").session(auditor.session()).param("limit","1")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1)).andReturn().getResponse().getContentAsString();
+  var secondPage=mvc.perform(get(base+"/audit").session(auditor.session()).param("limit","1").param("offset","1")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1)).andReturn().getResponse().getContentAsString();
+  assertThat(firstPage).isNotEqualTo(secondPage);
   var audit=mvc.perform(get(base+"/audit").session(auditor.session())).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-  assertThat(audit).contains("PROFILE_UPDATED","ACCOUNT_CREATED",mentor.id().toString(),mentorTwo.id().toString()).doesNotContain("dev-new","bbw-app2024-v3","displayName");
+  assertThat(audit).contains("PROFILE_UPDATED","ACCOUNT_CREATED","ACCOUNT_DEACTIVATED",mentor.id().toString(),mentorTwo.id().toString()).doesNotContain("dev-new","bbw-app2024-v3","displayName");
   assertThat(jdbc.queryForObject("SELECT count(DISTINCT mentor_id) FROM pilot_access_event WHERE tenant_id=? AND target_id=? AND action=?",Integer.class,"pilot-one",learner.id(),"ASSIGNMENT_CREATED")).isEqualTo(2);
   assertThat(jdbc.queryForObject("SELECT mentor_id FROM pilot_access_event WHERE tenant_id=? AND target_id=? AND action=?",UUID.class,"pilot-one",learner.id(),"ASSIGNMENT_REVOKED")).isEqualTo(mentorTwo.id());
   mvc.perform(write(post(base+"/assignments/revoke"),lead,pair(mentor,learner))).andExpect(status().isNoContent());

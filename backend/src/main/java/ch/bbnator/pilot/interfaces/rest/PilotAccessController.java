@@ -25,7 +25,9 @@ public class PilotAccessController{
  @PostMapping("/assignments/revoke") ResponseEntity<Void> revoke(@AuthenticationPrincipal SignedInUser a,@RequestBody Pair p){service.assign(a,p,true);return ResponseEntity.noContent().build();}
  @GetMapping("/profiles") List<Profile> profiles(@AuthenticationPrincipal SignedInUser a){return service.profiles(a);}
  @PatchMapping("/profiles/{id}") Profile update(@AuthenticationPrincipal SignedInUser a,@PathVariable UUID id,@RequestBody ProfileChange c){return service.update(a,id,c);}
- @GetMapping("/audit") List<Audit> audit(@AuthenticationPrincipal SignedInUser a){return service.audit(a);}
+ @GetMapping("/audit") List<Audit> audit(@AuthenticationPrincipal SignedInUser a,
+   @RequestParam(defaultValue="") String action,@RequestParam(defaultValue="100") int limit,
+   @RequestParam(defaultValue="0") int offset){return service.audit(a,action,limit,offset);}
  @ExceptionHandler(Denied.class) ResponseEntity<Void> denied(){return ResponseEntity.status(HttpStatus.FORBIDDEN).build();}
  @ExceptionHandler(Conflict.class) ResponseEntity<Void> conflict(){return ResponseEntity.status(HttpStatus.CONFLICT).build();}
  @ExceptionHandler(IllegalArgumentException.class) ResponseEntity<Void> bad(){return ResponseEntity.badRequest().build();}

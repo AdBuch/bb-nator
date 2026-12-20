@@ -35,10 +35,11 @@ public final class PilotAccessService {
   void assign(SignedInUser actor,Pair pair,boolean revoke);
   List<Profile> profiles(SignedInUser actor);
   Profile update(SignedInUser actor,UUID target,ProfileChange change);
-  List<Audit> audit(SignedInUser actor);
+  List<Audit> audit(SignedInUser actor,String action,int limit,int offset);
  }
  private static final Set<Role> PROVISIONABLE=Set.of(Role.APPRENTICE,Role.MENTOR,Role.BB_LEAD,Role.AUDITOR);
  private static final Set<String> COHORTS=Set.of("bbw-app2023-v4","bbw-app2024-v3","bbw-app2025-v2","bbw-app2026-v1");
+ private static final Set<String> AUDIT_ACTIONS=Set.of("ACCOUNT_CREATED","ACCOUNT_DEACTIVATED","ASSIGNMENT_CREATED","ASSIGNMENT_REVOKED","PROFILE_READ","PROFILE_UPDATED");
  private final Repository repo;
  public PilotAccessService(Repository repo){this.repo=repo;}
  private static void require(SignedInUser actor,Role... roles){
@@ -47,8 +48,16 @@ public final class PilotAccessService {
  public List<Account> accounts(SignedInUser a){require(a,Role.ADMIN);return repo.accounts(a);}
  public Account create(SignedInUser a,NewAccount d){
   require(a,Role.ADMIN);
-  if(d==null||d.subject()==null||d.subject().isBlank()||d.subject().length()>255||d.subject().chars().anyMatch(Character::isISOControl)||d.displayName()==null||d.displayName().isBlank()||d.displayName().length()>120||d.role()==null||!PROVISIONABLE.contains(d.role()))throw new IllegalArgumentException("Invalid account fields");
+  if (!validAccount(d)) throw new IllegalArgumentException("Invalid account fields");
   return repo.create(a,new NewAccount(d.subject().trim(),d.displayName().trim(),d.role()));
+ }
+ private static boolean validAccount(NewAccount draft) {
+  return draft != null && validText(draft.subject(),255)
+   && validText(draft.displayName(),120) && draft.role()!=null && PROVISIONABLE.contains(draft.role());
+ }
+ private static boolean validText(String value,int maximum) {
+  return value!=null && !value.isBlank() && value.length()<=maximum
+   && value.chars().noneMatch(Character::isISOControl);
  }
  public void deactivate(SignedInUser a,UUID target){require(a,Role.ADMIN);if(a.userId().equals(target))throw new Denied();repo.deactivate(a,target);}
  public List<DirectoryEntry> directory(SignedInUser a){require(a,Role.BB_LEAD);return repo.directory(a);}
@@ -61,8 +70,18 @@ public final class PilotAccessService {
  public List<Profile> profiles(SignedInUser a){require(a,Role.APPRENTICE,Role.MENTOR,Role.BB_LEAD);return repo.profiles(a);}
  public Profile update(SignedInUser a,UUID target,ProfileChange c){
   require(a,Role.MENTOR,Role.BB_LEAD);
-  if(c==null||c.cohortId()==null||!COHORTS.contains(c.cohortId())||c.semester()==null||c.semester()<1||c.semester()>8||c.revision()==null||c.revision()<0)throw new IllegalArgumentException("Invalid profile");
+  if (!validProfile(c)) throw new IllegalArgumentException("Invalid profile");
   return repo.update(a,target,c);
  }
- public List<Audit> audit(SignedInUser a){require(a,Role.AUDITOR);return repo.audit(a);}
+ private static boolean validProfile(ProfileChange change) {
+  return change!=null && change.cohortId()!=null && COHORTS.contains(change.cohortId())
+   && change.semester()!=null && change.semester()>=1 && change.semester()<=8
+   && change.revision()!=null && change.revision()>=0;
+ }
+ public List<Audit> audit(SignedInUser a,String action,int limit,int offset){
+  require(a,Role.AUDITOR);
+  if(action==null || (!action.isEmpty() && !AUDIT_ACTIONS.contains(action))
+      || limit<1 || limit>200 || offset<0) throw new IllegalArgumentException("Invalid audit query");
+  return repo.audit(a,action,limit,offset);
+ }
 }

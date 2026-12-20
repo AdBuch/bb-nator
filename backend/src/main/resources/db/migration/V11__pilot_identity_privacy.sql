@@ -29,7 +29,12 @@ CREATE TABLE pilot_access_event (
  FOREIGN KEY(mentor_id,tenant_id) REFERENCES app_user(id,tenant_id),
  CHECK((action IN ('ASSIGNMENT_CREATED','ASSIGNMENT_REVOKED')) = (mentor_id IS NOT NULL))
 );
-CREATE INDEX pilot_access_event_tenant_time ON pilot_access_event(tenant_id,occurred_at DESC);
+CREATE INDEX pilot_access_event_tenant_time ON pilot_access_event(tenant_id,occurred_at DESC,id DESC);
+CREATE INDEX pilot_access_event_tenant_action_time ON pilot_access_event(tenant_id,action,occurred_at DESC,id DESC);
+-- One append-only event per actor/target/UTC day; no UPDATE privilege required.
+CREATE UNIQUE INDEX pilot_profile_read_daily ON pilot_access_event
+ (tenant_id,actor_id,target_id,((occurred_at AT TIME ZONE 'UTC')::date))
+ WHERE action='PROFILE_READ';
 ALTER TABLE pilot_apprentice_profile ENABLE ROW LEVEL SECURITY;
 ALTER TABLE pilot_apprentice_profile FORCE ROW LEVEL SECURITY;
 CREATE POLICY pilot_profile_tenant ON pilot_apprentice_profile USING(tenant_id=current_setting('app.tenant_id',true)) WITH CHECK(tenant_id=current_setting('app.tenant_id',true));
