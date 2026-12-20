@@ -130,7 +130,14 @@ public class LearningGateway implements LearningService.Repository {
  public Task changeTask(SignedInUser a,UUID learner,UUID id,Transition d){
   boolean mentor=access(a,learner,true);Task current=task(a,learner,id,mentor);
   if(!LearningService.transitionAllowed(mentor,current.status(),d.status()))throw new Denied();
-  if(d.status()==Status.ASSIGNED&&current.referenceCodes().isEmpty()&&current.goalIds().isEmpty())throw new IllegalArgumentException();
+  if(d.status()==Status.ASSIGNED){
+   if(current.referenceCodes().isEmpty()&&current.goalIds().isEmpty())throw new IllegalArgumentException();
+   if(Boolean.TRUE.equals(jdbc.queryForObject("""
+    SELECT EXISTS(SELECT 1 FROM learning_task_goal link JOIN learning_goal g
+      ON g.id=link.goal_id AND g.tenant_id=link.tenant_id AND g.learner_id=link.learner_id
+      WHERE link.tenant_id=? AND link.learner_id=? AND link.task_id=? AND g.state<>'PLANNED')
+    """,Boolean.class,a.tenantId(),learner,id)))throw new IllegalArgumentException();
+  }
   if(mentor&&current.status()==Status.IN_REVIEW&&d.feedback()==null)throw new IllegalArgumentException();
   if(d.status()==Status.BLOCKED&&d.feedback()==null)throw new IllegalArgumentException();
   if(jdbc.update("UPDATE learning_task SET status=?,revision=revision+1,updated_at=clock_timestamp() WHERE id=? AND tenant_id=? AND learner_id=? AND revision=?",d.status().name(),id,a.tenantId(),learner,d.revision())!=1)throw new Conflict();

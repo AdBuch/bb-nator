@@ -144,11 +144,15 @@ class PilotAccessIntegrationTest {
   String draft="{\"title\":\"Test SMTP DATA\",\"purpose\":\"Testen lernen\",\"criteria\":\"Tests erklären\",\"projectKey\":\"MAILMARMOT\",\"plannedMinutes\":120,\"semester\":1,\"referenceCodes\":[\"g6\"],\"goalIds\":[],\"assign\":false}";
   mvc.perform(write(post(base+"/tasks"),learner,draft)).andExpect(status().isForbidden());
   mvc.perform(write(post(base+"/tasks"),mentor,draft.replace("[\"g6\"]","[]").replace("false","true"))).andExpect(status().isBadRequest());
-  mvc.perform(write(post(base+"/tasks"),mentor,draft)).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("DRAFT"));
+  UUID plannedGoal=jdbc.queryForObject("SELECT id FROM learning_goal WHERE tenant_id=? AND learner_id=? AND state='PLANNED'",UUID.class,"learn-one",learner.id());
+  String linkedDraft=draft.replace("\"goalIds\":[]","\"goalIds\":[\""+plannedGoal+"\"]");
+  mvc.perform(write(post(base+"/tasks"),mentor,linkedDraft)).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("DRAFT"));
+  mvc.perform(write(patch(base+"/goals/"+plannedGoal),mentor,"{\"title\":\"SMTP-Tests\",\"referenceCode\":\"g6\",\"semester\":1,\"state\":\"ARCHIVED\",\"revision\":0}")).andExpect(status().isOk());
   mvc.perform(get(base).session(learner.session())).andExpect(status().isOk()).andExpect(jsonPath("$.tasks.length()").value(0));
   UUID task=jdbc.queryForObject("SELECT id FROM learning_task WHERE tenant_id=? AND learner_id=?",UUID.class,"learn-one",learner.id());
   String t=base+"/tasks/"+task;
   mvc.perform(write(patch(t),learner,"{\"status\":\"IN_PROGRESS\",\"revision\":0}")).andExpect(status().isForbidden());
+  mvc.perform(write(patch(t),mentor,"{\"status\":\"ASSIGNED\",\"revision\":0}")).andExpect(status().isBadRequest());
   mvc.perform(write(put(t),mentor,"{\"draft\":"+draft.replace("false","true")+",\"revision\":0}")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ASSIGNED"));
   mvc.perform(write(patch(t),learner,"{\"status\":\"DONE\",\"revision\":1}")).andExpect(status().isForbidden());
   mvc.perform(write(patch(t),learner,"{\"status\":\"IN_PROGRESS\",\"revision\":1}")).andExpect(status().isOk());
