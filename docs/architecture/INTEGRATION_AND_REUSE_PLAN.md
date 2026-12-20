@@ -11,19 +11,35 @@ One deployment per product and explicit domain-specific APIs. No shared producti
 
 ## 2. Repository evidence versus assumptions
 
-### Tinyops (verified from AdBuch/tinyops, main, 2026-11-12)
-- Local Python 3.13 application, mostly standard library, built as a **modularized monolith**.
-- `server.py` is approximately 4,970 lines and contains `GitLabClient`, `JiraClient`, `App`, HTTP handler and orchestration; other modules include `agents.py`, `github.py`, `bcs.py`, `timesheet.py`, `net.py`, `secretstore.py`.
-- Direct GitLab/Jira HTTP access; GitHub read-only integration in `github.py`; per-user local settings/secrets.
-- Tinyops `bcs.py` is an **HTTP client for a separate middleware**, not the BCS integration engine. It allows loopback URLs only, default `http://127.0.0.1:3210`.
-- Observed BCS-client endpoints: `GET /api/v1/reports/apprentices`, `GET /api/v1/reports/dashboard`, `GET /api/v1/reports/time-balance`, `GET /api/v1/overviews`, `GET /api/v1/days/{date}`, plus draft preview/commit.
-- Important: Tinyops v0.29 documentation says BCS write integration was tested against a mock/demo, **not a confirmed real BCS deployment**.
+### Tinyops (re-verified from AdBuch/tinyops, main `ae76b0a`, version 2026.49.9, 2026-12-08)
+- Local Python 3.13 application, mostly standard library, built as a **modularized monolith**. Since 0.38 the former `server.py` monolith (≈4,970 lines in 0.29) is split into one module per area (`area_*.py`); `server.py` is now ≈770 lines of startup and wiring.
+- Versioning changed in 2026.49.3 from SemVer to `Year.ISOWeek.Run` (decision E18). Reference tinyops state by commit or version, not by the old `0.x` numbers.
+- Modules relevant for BB-NATOR (read as reference, never import):
 
-### BCS Agent (from previous project design; **not independently code-audited**)
+| Concern | Tinyops module(s) |
+| --- | --- |
+| Jira REST client (JQL, opt-in create with confirmation, bearer/basic, lock-out pause) | `jira_client.py` |
+| GitLab REST client (MRs, reviews, pipelines, `read_api` only) | `gitlab_client.py` |
+| Step-by-step connection diagnosis (DNS → port → TLS/company CA → product → auth → scopes → JQL test run) | `conntest.py`, `conntest_jira.py` |
+| GitHub read-only | `github.py` |
+| Secrets outside config, redaction, keyring/command/env/file sources | `secretstore.py` |
+| HTTP/TLS policy (no redirect following, no TLS opt-out) | `net.py`, `httpclient.py` |
+| Append-only audit trail with hash chain, secrets/prompts excluded | `audit.py` |
+| Focus session, steps, idle gaps; time drafts per ticket | `area_focus.py`, `focusplan.py`, `timesheet.py` |
+| Synthetic demo mode and Git-based starter/updater | `demo.py`, `start.py`, `updater.py` |
+| BCS middleware client | `bcs.py` |
+| AI agents and reviewer drafts | `agents.py`, `area_review.py`, `review.py` |
+
+- Tinyops `bcs.py` is an **HTTP client for a separate middleware**, not the BCS integration engine. Default `http://127.0.0.1:3210`, loopback only; since 0.35.1 an explicit `allow_lan` opt-in also accepts private LAN addresses (never public ones).
+- Observed BCS-client endpoints: `GET /api/v1/reports/apprentices`, `GET /api/v1/reports/dashboard`, `GET /api/v1/reports/time-balance`, `GET /api/v1/overviews`, `GET /api/v1/days/{date}`, `GET /api/v1/booking-targets`, `GET /api/v1/suggestions`, plus `POST /api/v1/drafts/preview` and `/drafts/commit`.
+- Important: tinyops' self-test checks the BCS flow against its **demo middleware**; this is not evidence of a confirmed real BCS deployment.
+- Not relevant for BB-NATOR: M365, helpdesk, sprint/WIP limits, branch creation, workspaces/universes, AI quotas, voice input, ideas box, QR device pairing, SonarQube, tinyops' own build pipeline.
+
+### BCS Agent (**not independently code-audited**)
+- Repository: `AdBuch/Bcs-mcp-wrapper` (private). It is the user's own wrapper around the Projectron BCS web interface.
 - Described as modular TypeScript/Node.js software with web UI, HTTP workflow wrapper and MCP interface, and Projectron adapters.
 - Read of live Projectron may involve supported SOAP operations when available and a local browser-session adapter otherwise.
-- Its exact architecture, deployment topology, access policy and WSDL rights **must be verified against the local source** `D:\bcs\bcs-agent-client` or a subsequently accessible repository.
-- No verified GitHub repository under `AdBuch` was found for this BCS agent. Do not treat Tinyops' client/test double as the BCS server implementation.
+- Its exact architecture, deployment topology, access policy and WSDL rights **must be verified against that repository** before any live connection. Do not treat Tinyops' client/test double as the BCS server implementation.
 
 ### BB-NATOR (target)
 - Java 21, Spring Boot modular monolith + Spring Data JPA + PostgreSQL, Angular, Docker Compose.
@@ -58,13 +74,16 @@ Do not share BB-NATOR's learner DB or Tinyops' local SQLite/config files. Shared
 
 | Concern | Existing Tinyops/BCS experience | BB-NATOR choice | Shared asset |
 | --- | --- | --- | --- |
-| GitLab | Tinyops `GitLabClient`, MR/reviews/pipelines | **Direct Spring GitLab adapter** with apprentice/group/project scope | Query semantics, security tests, endpoint examples, normalized event concepts |
-| Jira EDU | Tinyops `JiraClient`, JQL, link by ticket keys | **Direct Spring Jira adapter** and controlled create/link | JQL patterns, Jira field discovery, test fixtures, workflow mapping |
+| GitLab | Tinyops `gitlab_client.py`, MR/reviews/pipelines | **Direct Spring GitLab adapter** with apprentice/group/project scope | Query semantics, security tests, endpoint examples, normalized event concepts |
+| Jira EDU | Tinyops `jira_client.py`, JQL, link by ticket keys | **Direct Spring Jira adapter** and controlled create/link | JQL patterns, Jira field discovery, test fixtures, workflow mapping |
 | GitHub (optional) | Tinyops read-only `github.py` | Direct GitHub adapter *if* educational projects use GitHub | Provider-neutral evidence model |
 | BCS / Projectron | BCS Agent workflow API + Tinyops `bcs.py` client | **Direct BB-NATOR → BCS Agent API**, read-only learner balances/summaries initially | Versioned OpenAPI/JSON Schema contracts, error semantics |
-| Focus sessions | Tinyops `timesheet.py` | Own privacy-first focus and journal model | UX insights; do **not** reuse time-booking logic |
-| AI agent execution | Tinyops `agents.py` | Separate optional integration **later**, not an MVP dependency | Security policies, invocation contract, review workflow |
-| Credentials/TLS | Tinyops `net.py`, `secretstore.py` | Spring Security + secret provider + HTTPS verification | Test cases and policy, **not Python code copied to Java** |
+| Focus sessions | Tinyops `area_focus.py`, `focusplan.py` (session) and `timesheet.py` (booking drafts) | Own privacy-first focus and journal model | UX insights; do **not** reuse time-booking logic |
+| AI agent execution | Tinyops `agents.py`, `area_review.py` | Separate optional integration **later**, not an MVP dependency | Security policies, invocation contract, review workflow |
+| Credentials/TLS | Tinyops `net.py`, `httpclient.py`, `secretstore.py` | Spring Security + secret provider + HTTPS verification | Test cases and policy, **not Python code copied to Java** |
+| Connection diagnosis (admin setup) | Tinyops `conntest.py`, `conntest_jira.py` | Admin "test connection" for LDAP, Jira, GitLab, BCS Agent in F28 | Step order, error → cause → hint catalogue (DNS, port, company CA, 401/403, context path, CAPTCHA) |
+| Audit trail | Tinyops `audit.py` (append-only, hash chain) | Own access/audit log per ADR-0002/F03 in PostgreSQL | Hash-chain idea, "no secrets, prompts only as hash" rule |
+| Demo and updates | Tinyops `demo.py`, `start.py`, `updater.py` | F27 demo profile and Git updater (v0.2a) | Starter/update UX; no shared code |
 | Angular frontend | Tinyops own UI, BCS web UI | Native Angular feature modules | Design ideas and text contracts; no framework-foreign component imports |
 | Domain/competencies | Not present as BB-NATOR business domain | BB-NATOR-owned | No shared DB/schema |
 
@@ -105,7 +124,7 @@ BCS Agent is the integration boundary because it knows Projectron time-booking r
 
 Do not write time automatically. Focus sessions, learning estimates and official BCS bookings are three different data categories.
 
-**Deployment issue:** Tinyops currently restricts BCS endpoints to loopback. BB-NATOR in another Docker container/host cannot simply reuse that loopback client. Validate whether the BCS Agent can be deployed in the same private Docker network or behind a deliberately authorized HTTPS gateway. Do **not** relax Tinyops' loopback protection, expose Projectron cookies, mount Tinyops secret files or open middleware to the internet.
+**Deployment issue:** Tinyops restricts BCS endpoints to loopback by default (private LAN only with explicit `allow_lan`). BB-NATOR in another Docker container/host cannot simply reuse that loopback client. Validate whether the BCS Agent can be deployed in the same private Docker network or behind a deliberately authorized HTTPS gateway. Do **not** relax Tinyops' loopback protection, expose Projectron cookies, mount Tinyops secret files or open middleware to the internet.
 
 **Minimum contract for BB-NATOR**:
 - `GET /api/v1/reports/apprentices` for authorized identities
