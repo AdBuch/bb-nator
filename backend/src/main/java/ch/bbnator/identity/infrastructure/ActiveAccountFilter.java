@@ -38,13 +38,13 @@ public class ActiveAccountFilter extends OncePerRequestFilter {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication != null && authentication.getPrincipal() instanceof SignedInUser user) {
             Optional<UserAccount> current = resolveSignInAccount.execute(user.tenantId(), user.subject());
-            if (current.isEmpty()) {
+            if (current.isEmpty() || !current.get().id().equals(user.userId())) {
                 SecurityContextHolder.clearContext();
                 HttpSession session = request.getSession(false);
                 if (session != null) {
                     session.invalidate();
                 }
-            } else if (!current.get().roles().equals(user.roles())) {
+            } else if (!current.get().roles().equals(user.roles()) || !current.get().displayName().equals(user.displayName())) {
                 SecurityContext refreshed = SecurityContextHolder.createEmptyContext();
                 refreshed.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
                         SignedInUser.of(current.get()), null,

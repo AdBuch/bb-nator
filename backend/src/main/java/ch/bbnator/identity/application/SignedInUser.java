@@ -9,6 +9,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /** Session principal. Holds no credentials and no directory attributes beyond the subject. */
+@ch.bbnator.privacy.domain.Protection(ch.bbnator.privacy.domain.Protection.Level.A)
 public record SignedInUser(UUID userId, String tenantId, String subject, String displayName, Set<Role> roles)
         implements Serializable {
     @Serial

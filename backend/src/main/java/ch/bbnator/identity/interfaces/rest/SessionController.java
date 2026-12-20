@@ -38,6 +38,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/v1/session")
 public class SessionController {
+    private final ch.bbnator.identity.application.LoginAttemptLimiter limiter = new ch.bbnator.identity.application.LoginAttemptLimiter(60,4096,java.time.Duration.ofMinutes(1).toNanos(),System::nanoTime);
     private final AuthenticationManager authenticationManager;
     private final ObjectProvider<CsrfTokenRepository> csrfTokenRepository;
     private final SecurityContextRepository securityContextRepository = new HttpSessionSecurityContextRepository();
@@ -65,6 +66,9 @@ public class SessionController {
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@Valid @RequestBody LoginRequest body, HttpServletRequest request, HttpServletResponse response) {
+        if (!limiter.allow(request.getRemoteAddr())) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).header("Retry-After", "60").body(Map.of("error", "try_later"));
+        }
         Authentication authentication;
         try {
             authentication = authenticationManager.authenticate(

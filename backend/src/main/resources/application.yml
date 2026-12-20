@@ -41,6 +41,8 @@ server:
     include-stacktrace: never
 
 bbnator:
+  pilot:
+    enabled: ${BBNATOR_PILOT_ENABLED:false}
   demo:
     # The demo profile refuses to start unless this is explicitly true (see DemoSafetyGuard).
     acknowledged: ${BBNATOR_DEMO_ACKNOWLEDGED:false}

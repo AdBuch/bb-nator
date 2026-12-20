@@ -2,7 +2,7 @@
 
 | Release | Status | Schutzklassen | Abhängig von |
 | --- | --- | --- | --- |
-| v0.2 | Spezifiziert | A–D | [F01](F01-identitaet-anmeldung.md), [F02](F02-mandantenfaehigkeit.md) |
+| v0.2 | A/B-Pilotmechanismus implementiert; C/D und Realbetrieb offen | A–D | [F01](F01-identitaet-anmeldung.md), [F02](F02-mandantenfaehigkeit.md) |
 
 ## Ziel
 Jeder Datensatz trägt eine Schutzklasse; Sichtbarkeit, Aufbewahrung und Protokollierung leiten sich daraus ab. Lernende sind in der Regel Eigentümer der Daten über sich.
@@ -36,6 +36,11 @@ Kern des Datenschutzkonzepts.
 ## Entscheide
 <!-- Datum – Entscheid – wer -->
 - —
+
+## Pilot-Umsetzung
+- Explizite A/B-Deklarationen für Pilot-Records und Identität; Test prüft die Pilot-Records. Ein globaler Architekturtest für zukünftige Entitäten bleibt offen.
+- Mandantengrenzen in Datenbank und Service, Profilzugriff nur eigene Person oder zugewiesene Mentorperson. Audit-Metadaten rollenbeschränkt und für die App-Rolle unveränderlich.
+- Klasse C/D nicht freigeschaltet. Keine produktive Aufbewahrungs- oder Löschfreigabe; Vorschläge und weitere Gates im [Collab-Runbook](../process/COLLAB_DEV_PILOT.md).
 
 ## Quellen
 - PRIVACY.md §1, §2, §6

@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { catchError, finalize, map, of } from 'rxjs';
+import { PilotWorkspaceComponent } from './pilot-workspace.component';
 import { SessionApi } from '../infrastructure/session-api';
 import { roleView, SessionUser } from '../domain/session';
 import { WorldHomeComponent } from '../../worlds/components/world-home.component';
@@ -11,7 +12,7 @@ import { DailyPuzzlesPage } from '../../daily-puzzles/pages/daily-puzzles.page';
 
 @Component({
   selector:'app-session-page',
-  imports:[DailyPuzzlesPage, WorldHomeComponent, WorldLabComponent, WorldPreviewComponent],
+  imports:[PilotWorkspaceComponent, DailyPuzzlesPage, WorldHomeComponent, WorldLabComponent, WorldPreviewComponent],
   template: `
     <main class="content" [class.worlds-main]="view()==='home' && user()!==null">
       <header class="topbar"><span class="eyebrow">BB-NATOR · BERUFSBILDUNG</span><span class="environment">Firmenkonto</span></header>
@@ -28,6 +29,9 @@ import { DailyPuzzlesPage } from '../../daily-puzzles/pages/daily-puzzles.page';
           @if (access().mentor) { <button type="button" (click)="select('mentor')" [attr.aria-pressed]="view()==='mentor'">Berufsbildner / Praxisbildner</button> }
           @if (access().learner) { <button type="button" (click)="select('learner')" [attr.aria-pressed]="view()==='learner'">Mein Lernen</button> }
           @if (access().mentor || access().learner) { <button type="button" (click)="select('games')" [attr.aria-pressed]="view()==='games'">Tagesrätsel</button> }
+          @if(access().administrator){<button type="button" (click)="select('admin')">Benutzerverwaltung</button>}
+          @if(account.roles.includes('BB_LEAD')){<button type="button" (click)="select('lead')">Praxisbildner zuordnen</button>}
+          @if(access().auditor){<button type="button" (click)="select('audit')">Audit</button>}
         </nav>
         @if (view()==='home' && (access().mentor || access().learner)) {
           <app-world-home [displayName]="account.displayName" [mentor]="access().mentor" (action)="openWorld($event)" />
@@ -39,9 +43,15 @@ import { DailyPuzzlesPage } from '../../daily-puzzles/pages/daily-puzzles.page';
           <p>Die Rätsel sind lokale Übungen. Auf gemeinsam genutzten Geräten kann der Browser-Übungsstand sichtbar bleiben.</p>
           <app-daily-puzzles [initialGame]="game()" />
         } @else if (view()==='mentor' && access().mentor) {
-          <section class="panel"><h2>Berufsbildner-Cockpit</h2><p>Deine Rolle ist bestätigt. Die geschützten Lernenden-, Aufgaben- und Kompetenzdaten sind noch nicht freigeschaltet.</p></section>
+          <app-pilot-workspace mode="mentor" />
         } @else if (view()==='learner' && access().learner) {
-          <section class="panel"><h2>Mein Lehrplan & meine Aufgaben</h2><p>Dein Firmenkonto ist angemeldet. Der persönliche Lernplan und die geschützte Aufgabenliste folgen.</p></section>
+          <app-pilot-workspace mode="learner" />
+        } @else if(view()==='admin' && access().administrator) {
+          <app-pilot-workspace mode="admin" />
+        } @else if(view()==='lead' && account.roles.includes('BB_LEAD')) {
+          <app-pilot-workspace mode="lead" />
+        } @else if(view()==='audit' && access().auditor) {
+          <app-pilot-workspace mode="audit" />
         } @else {
           <section class="panel"><h2>Dein Konto</h2><p>Für deine Rolle ist noch kein Arbeitsbereich freigeschaltet.</p></section>
         }
@@ -66,7 +76,7 @@ export class SessionPage {
   readonly busy = signal(false);
   readonly checking = signal(true);
   readonly notice = signal('');
-  readonly view = signal<'home'|'mentor'|'learner'|'games'|'lab'|'preview'|'account'>('account');
+  readonly view = signal<'home'|'mentor'|'learner'|'games'|'lab'|'preview'|'account'|'admin'|'lead'|'audit'>('account');
   readonly game = signal<'git'|'sql'>('git');
   readonly preview = signal<PreviewWorld>('ai');
   readonly access = computed(()=>roleView(this.user()?.roles ?? []));
@@ -86,9 +96,9 @@ export class SessionPage {
     this.view.set(roles.mentor || roles.learner ? 'home' : 'account');
   }
 
-  select(view: 'home'|'mentor'|'learner'|'games'|'lab'|'preview') {
+  select(view: 'home'|'mentor'|'learner'|'games'|'lab'|'preview'|'admin'|'lead'|'audit') {
     const a = this.access();
-    if ((view==='mentor' && a.mentor) || (view==='learner' && a.learner) ||
+    if ((view==='admin' && a.administrator) || (view==='lead' && this.user()?.roles.includes('BB_LEAD')) || (view==='audit' && a.auditor) || (view==='mentor' && a.mentor) || (view==='learner' && a.learner) ||
         (['home','games','lab','preview'].includes(view) && (a.learner || a.mentor))) this.view.set(view);
   }
 
