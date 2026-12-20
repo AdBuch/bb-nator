@@ -5,9 +5,10 @@ import { areas, projects, linkedCount, summarize, areaSummaries, learnerMatrix, 
 import { demoRoadmap } from '../../demo-planning/domain/planning';
 
 import { PerspectivesComponent } from './perspectives.component';
+import { ZurichModulePlanComponent } from './zurich-module-plan.component';
 
 @Component({
- selector:'app-education-plan', imports:[PerspectivesComponent], changeDetection:ChangeDetectionStrategy.OnPush,
+ selector:'app-education-plan', imports:[PerspectivesComponent,ZurichModulePlanComponent], changeDetection:ChangeDetectionStrategy.OnPush,
  templateUrl:'./education-plan.page.html', styleUrl:'./education-plan.page.css'
 })
 export class EducationPlanPage {

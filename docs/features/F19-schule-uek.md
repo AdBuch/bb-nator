@@ -32,3 +32,8 @@ Noten sind Klasse D.
 
 ## Quellen
 - PRODUCT_VISION.md
+
+
+## Vorweggenommene öffentliche Planungsreferenz (v0.2)
+Die relevante Schule ist gemäss Product Owner die **BBW Berufsbildungsschule Winterthur**, nicht die TBZ Zürich. Der Ausbildungs-Kompass verwendet den [aktuell publizierten BBW-Modulplan](https://bbw.ch/wp-content/uploads/2024/11/Modulplaene-Applikationsentwickler-2026-V1.pdf) (verlinkt auf der [BBW-Berufsseite](https://bbw.ch/berufslehre/informatik/applikationsentwickler-in-efz/), visuell geprüft 19.12.2026). Alle vier Seiten: 2023–27 v4, 2024–28 v3, 2025–29 v2, 2026–30 v1; jeweils 28.04.2026. Die 24 IK-Modulnummern und sieben ÜK-Referenzen sind nach Lehrjahr bzw. Semesterpaar gruppiert, nicht einem festen Semester zugeordnet. Die BBW weist ausdrücklich auf Verschiebungen innerhalb des Schuljahres hin. Die UI erlaubt explizite Referenzauswahl; Voreinstellung neuester Plan, keine automatische Kohortenbindung. Kurze eigene Navigationslabels, keine amtlichen Volltexte, keine tatsächlichen Termine, Zuteilungen, Noten oder Kompetenzbewertungen. Die TBZ-Referenz wurde aus der Ansicht entfernt.
+Noch offen: produktive Kohortenbindung, fachlich geprüfte Modul-Leistungsziel-Verknüpfungen, individuelle Stundenpläne und ÜK-Zuteilungen, Resultate und Produktivrollen.
