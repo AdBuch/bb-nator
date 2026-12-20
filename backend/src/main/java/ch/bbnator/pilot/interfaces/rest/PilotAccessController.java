@@ -3,7 +3,6 @@ import ch.bbnator.identity.application.SignedInUser;
 import ch.bbnator.pilot.application.PilotAccessService;
 import ch.bbnator.pilot.application.PilotAccessService.*;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.*;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -11,7 +10,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@Profile("!demo")
+@org.springframework.context.annotation.Profile("!demo")
 @ConditionalOnProperty(name="bbnator.pilot.enabled",havingValue="true")
 @RequestMapping("/api/v1/pilot")
 public class PilotAccessController{
