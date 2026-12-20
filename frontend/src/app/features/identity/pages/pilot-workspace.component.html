@@ -23,7 +23,7 @@
   @for(a of assignments();track a.mentorId+a.apprenticeId){<article class="task-line"><strong>{{name(a.mentorId)}} → {{name(a.apprenticeId)}}</strong><button type="button" [disabled]="busy()" (click)="revoke(a)">Aufheben</button></article>} @empty {<p>Keine Zuordnungen.</p>}
  } @else if(mode()==='audit'){
   <p>Technische Metadaten, ohne Inhalte. Letzte 200 Ereignisse.</p>
-  @for(e of events();track $index){<article class="task-line"><strong>{{e.action}}</strong><p>{{e.occurredAt}} · Akteur {{e.actorId}} · Ziel {{e.targetId}}</p></article>} @empty{<p>Keine Ereignisse.</p>}
+  @for(e of events();track $index){<article class="task-line"><strong>{{e.action}}</strong><p>{{e.occurredAt}} · Akteur {{e.actorId}} · Ziel {{e.targetId}} @if(e.mentorId){· Mentor {{e.mentorId}}}</p></article>} @empty{<p>Keine Ereignisse.</p>}
  } @else {
   @for(p of profiles();track p.id){<article class="task-line"><div><strong>{{p.displayName}}</strong><p>{{cohortLabel(p.cohortId)}} @if(p.semester){· Semester {{p.semester}}}</p>
     @if(modules(p).length){<p>Schulmodule dieses Lehrjahrs (Referenz): @for(m of modules(p);track m.code){<span>M{{m.code}} · </span>}</p><p>ÜK-Referenzen: @for(m of courses(p);track m.code){<span>M{{m.code}} · </span>} @empty{Keine}</p>}

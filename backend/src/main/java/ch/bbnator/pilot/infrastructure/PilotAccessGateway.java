@@ -28,7 +28,10 @@ public class PilotAccessGateway implements PilotAccessService.Repository {
  }
  private void check(SignedInUser a,Role... roles){if(!role(a.tenantId(),a.userId(),roles))throw new Denied();}
  private void event(SignedInUser a,UUID target,String action){
-  jdbc.update("INSERT INTO pilot_access_event(id,tenant_id,actor_id,target_id,action) VALUES(?,?,?,?,?)",UUID.randomUUID(),a.tenantId(),a.userId(),target,action);
+  event(a,target,null,action);
+ }
+ private void event(SignedInUser a,UUID target,UUID mentor,String action){
+  jdbc.update("INSERT INTO pilot_access_event(id,tenant_id,actor_id,target_id,mentor_id,action) VALUES(?,?,?,?,?,?)",UUID.randomUUID(),a.tenantId(),a.userId(),target,mentor,action);
  }
  private static List<String> roles(String csv){return csv==null||csv.isEmpty()?List.of():List.of(csv.split(","));}
  private static final String ROLES="COALESCE((SELECT string_agg(r.role,',' ORDER BY r.role) FROM role_assignment r WHERE r.tenant_id=u.tenant_id AND r.user_id=u.id),'')";
@@ -55,7 +58,8 @@ public class PilotAccessGateway implements PilotAccessService.Repository {
   if(target.equals(a.userId())||Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS(SELECT 1 FROM role_assignment WHERE tenant_id=? AND user_id=? AND role='ADMIN')",Boolean.class,a.tenantId(),target)))throw new Denied();
   if(jdbc.update("UPDATE app_user SET active=false WHERE tenant_id=? AND id=? AND active",a.tenantId(),target)!=1)throw new Denied();
   // Revocation is immediate on subsequent requests; do not retain active assignment edges.
-  jdbc.update("DELETE FROM mentor_assignment WHERE tenant_id=? AND (mentor_id=? OR apprentice_id=?)",a.tenantId(),target,target);
+  var revoked=jdbc.query("DELETE FROM mentor_assignment WHERE tenant_id=? AND (mentor_id=? OR apprentice_id=?) RETURNING mentor_id,apprentice_id",(r,n)->new Assignment(r.getObject(1,UUID.class),r.getObject(2,UUID.class)),a.tenantId(),target,target);
+  for(Assignment assignment:revoked)event(a,assignment.apprenticeId(),assignment.mentorId(),"ASSIGNMENT_REVOKED");
   event(a,target,"ACCOUNT_DEACTIVATED");
  }
  @Override @Transactional(readOnly=true)
@@ -74,11 +78,11 @@ public class PilotAccessGateway implements PilotAccessService.Repository {
  public void assign(SignedInUser a,Pair p,boolean revoke){
   bind(a,true);check(a,Role.BB_LEAD);
   if(revoke){
-   if(jdbc.update("DELETE FROM mentor_assignment WHERE tenant_id=? AND mentor_id=? AND apprentice_id=?",a.tenantId(),p.mentorId(),p.apprenticeId())==1)event(a,p.apprenticeId(),"ASSIGNMENT_REVOKED");
+   if(jdbc.update("DELETE FROM mentor_assignment WHERE tenant_id=? AND mentor_id=? AND apprentice_id=?",a.tenantId(),p.mentorId(),p.apprenticeId())==1)event(a,p.apprenticeId(),p.mentorId(),"ASSIGNMENT_REVOKED");
    return;
   }
   if(!role(a.tenantId(),p.mentorId(),Role.MENTOR,Role.BB_LEAD)||!role(a.tenantId(),p.apprenticeId(),Role.APPRENTICE))throw new Denied();
-  if(jdbc.update("INSERT INTO mentor_assignment(id,tenant_id,mentor_id,apprentice_id) VALUES(?,?,?,?) ON CONFLICT DO NOTHING",UUID.randomUUID(),a.tenantId(),p.mentorId(),p.apprenticeId())==1)event(a,p.apprenticeId(),"ASSIGNMENT_CREATED");
+  if(jdbc.update("INSERT INTO mentor_assignment(id,tenant_id,mentor_id,apprentice_id) VALUES(?,?,?,?) ON CONFLICT DO NOTHING",UUID.randomUUID(),a.tenantId(),p.mentorId(),p.apprenticeId())==1)event(a,p.apprenticeId(),p.mentorId(),"ASSIGNMENT_CREATED");
  }
  private boolean assigned(SignedInUser a,UUID target){
   return !a.userId().equals(target)&&role(a.tenantId(),a.userId(),Role.MENTOR,Role.BB_LEAD)&&role(a.tenantId(),target,Role.APPRENTICE)&&Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS(SELECT 1 FROM mentor_assignment WHERE tenant_id=? AND mentor_id=? AND apprentice_id=?)",Boolean.class,a.tenantId(),a.userId(),target));
@@ -116,7 +120,7 @@ public class PilotAccessGateway implements PilotAccessService.Repository {
  @Override @Transactional(readOnly=true)
  public List<Audit> audit(SignedInUser a){
   bind(a,false);check(a,Role.AUDITOR);
-  return jdbc.query("SELECT actor_id,target_id,action,occurred_at FROM pilot_access_event WHERE tenant_id=? ORDER BY occurred_at DESC,id DESC LIMIT 200",
-   (r,n)->new Audit(r.getObject(1,UUID.class),r.getObject(2,UUID.class),r.getString(3),r.getTimestamp(4).toInstant()),a.tenantId());
+  return jdbc.query("SELECT actor_id,target_id,mentor_id,action,occurred_at FROM pilot_access_event WHERE tenant_id=? ORDER BY occurred_at DESC,id DESC LIMIT 200",
+   (r,n)->new Audit(r.getObject(1,UUID.class),r.getObject(2,UUID.class),r.getObject(3,UUID.class),r.getString(4),r.getTimestamp(5).toInstant()),a.tenantId());
  }
 }

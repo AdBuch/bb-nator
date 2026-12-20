@@ -54,6 +54,7 @@ class PilotAccessIntegrationTest {
   Person admin=person("pilot-one","admin",Role.ADMIN), lead=person("pilot-one","lead",Role.BB_LEAD);
   Person mentor=person("pilot-one","mentor",Role.MENTOR), learner=person("pilot-one","learner",Role.APPRENTICE);
   Person other=person("pilot-one","other",Role.APPRENTICE), foreign=person("pilot-two","foreign",Role.APPRENTICE);
+  Person mentorTwo=person("pilot-one","mentor-two",Role.MENTOR);
   Person auditor=person("pilot-one","auditor",Role.AUDITOR);
   String base="/api/v1/pilot";
   String newAccount="{\"subject\":\"dev-new\",\"displayName\":\"Fiktiv\",\"role\":\"APPRENTICE\"}";
@@ -67,6 +68,9 @@ class PilotAccessIntegrationTest {
   mvc.perform(get(base+"/profiles").session(mentor.session())).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
   mvc.perform(write(post(base+"/assignments"),lead,pair(mentor,foreign))).andExpect(status().isForbidden());
   mvc.perform(write(post(base+"/assignments"),lead,pair(mentor,learner))).andExpect(status().isNoContent());
+  mvc.perform(write(post(base+"/assignments"),lead,pair(mentorTwo,learner))).andExpect(status().isNoContent());
+  mvc.perform(write(post(base+"/assignments/revoke"),lead,pair(mentorTwo,learner))).andExpect(status().isNoContent());
+  mvc.perform(get(base+"/profiles").session(mentorTwo.session())).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
   mvc.perform(get(base+"/profiles").session(mentor.session())).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].id").value(learner.id().toString())).andExpect(jsonPath("$[0].editable").value(true));
   String change="{\"cohortId\":\"bbw-app2024-v3\",\"semester\":5,\"revision\":0}";
   mvc.perform(write(patch(base+"/profiles/"+other.id()),mentor,change)).andExpect(status().isForbidden());
@@ -78,7 +82,9 @@ class PilotAccessIntegrationTest {
   mvc.perform(get(base+"/profiles").session(learner.session())).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].semester").value(5)).andExpect(jsonPath("$[0].editable").value(false));
   mvc.perform(get(base+"/audit").session(admin.session())).andExpect(status().isForbidden());
   var audit=mvc.perform(get(base+"/audit").session(auditor.session())).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-  assertThat(audit).contains("PROFILE_UPDATED","ACCOUNT_CREATED").doesNotContain("dev-new","bbw-app2024-v3","displayName");
+  assertThat(audit).contains("PROFILE_UPDATED","ACCOUNT_CREATED",mentor.id().toString(),mentorTwo.id().toString()).doesNotContain("dev-new","bbw-app2024-v3","displayName");
+  assertThat(jdbc.queryForObject("SELECT count(DISTINCT mentor_id) FROM pilot_access_event WHERE tenant_id=? AND target_id=? AND action=?",Integer.class,"pilot-one",learner.id(),"ASSIGNMENT_CREATED")).isEqualTo(2);
+  assertThat(jdbc.queryForObject("SELECT mentor_id FROM pilot_access_event WHERE tenant_id=? AND target_id=? AND action=?",UUID.class,"pilot-one",learner.id(),"ASSIGNMENT_REVOKED")).isEqualTo(mentorTwo.id());
   mvc.perform(write(post(base+"/assignments/revoke"),lead,pair(mentor,learner))).andExpect(status().isNoContent());
   mvc.perform(get(base+"/profiles").session(mentor.session())).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
   mvc.perform(write(patch(base+"/profiles/"+learner.id()),mentor,change)).andExpect(status().isForbidden());

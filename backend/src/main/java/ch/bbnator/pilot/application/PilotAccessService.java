@@ -18,7 +18,7 @@ public final class PilotAccessService {
  @Protection(Protection.Level.B)
  public record Profile(UUID id,String displayName,String cohortId,Integer semester,int revision,boolean editable) implements PersonalRecord {}
  @Protection(Protection.Level.A)
- public record Audit(UUID actorId,UUID targetId,String action,Instant occurredAt) implements PersonalRecord {}
+ public record Audit(UUID actorId,UUID targetId,UUID mentorId,String action,Instant occurredAt) implements PersonalRecord {}
  @Protection(Protection.Level.A)
  public record DirectoryEntry(UUID id,String displayName,List<String> roles) implements PersonalRecord{}
  public record NewAccount(String subject,String displayName,Role role){}

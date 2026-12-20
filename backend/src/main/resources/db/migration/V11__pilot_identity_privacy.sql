@@ -21,10 +21,13 @@ CREATE TABLE pilot_access_event (
  tenant_id TEXT NOT NULL,
  actor_id UUID NOT NULL,
  target_id UUID NOT NULL,
+ mentor_id UUID,
  action VARCHAR(32) NOT NULL CHECK(action IN ('ACCOUNT_CREATED','ACCOUNT_DEACTIVATED','ASSIGNMENT_CREATED','ASSIGNMENT_REVOKED','PROFILE_READ','PROFILE_UPDATED')),
  occurred_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
  FOREIGN KEY(actor_id,tenant_id) REFERENCES app_user(id,tenant_id),
- FOREIGN KEY(target_id,tenant_id) REFERENCES app_user(id,tenant_id)
+ FOREIGN KEY(target_id,tenant_id) REFERENCES app_user(id,tenant_id),
+ FOREIGN KEY(mentor_id,tenant_id) REFERENCES app_user(id,tenant_id),
+ CHECK((action IN ('ASSIGNMENT_CREATED','ASSIGNMENT_REVOKED')) = (mentor_id IS NOT NULL))
 );
 CREATE INDEX pilot_access_event_tenant_time ON pilot_access_event(tenant_id,occurred_at DESC);
 ALTER TABLE pilot_apprentice_profile ENABLE ROW LEVEL SECURITY;
