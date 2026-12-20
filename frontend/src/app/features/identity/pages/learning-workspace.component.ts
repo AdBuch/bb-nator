@@ -1,6 +1,7 @@
 import {Component,computed,effect,inject,input,signal} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {switchMap} from 'rxjs';
+import {mappedReferences} from './learning-coverage';
 type Goal={id:string;perspective:string;title:string;referenceCode:string|null;semester:number;dueDate:string|null;state:string;revision:number};
 type Task={id:string;title:string;purpose:string;criteria:string;projectKey:string;plannedMinutes:number;semester:number;dueDate:string|null;status:string;revision:number;referenceCodes:string[];goalIds:string[]};
 type Feedback={id:string;taskId:string|null;authorId:string;kind:string;message:string;createdAt:string};
@@ -23,7 +24,7 @@ export class LearningWorkspaceComponent{
  message=signal('');version=signal('');
  feedbackScope=signal('ALL');feedbackOffset=signal(0);feedbackPageSize=50;feedbackRows=signal<Feedback[]>([]);feedbackLoading=signal(false);feedbackError=signal('');
  tasks=computed(()=>this.data()?.tasks.filter(t=>(this.filter()==='ALL'||t.status===this.filter())&&(!this.selectedSemester()||t.semester===this.selectedSemester()))??[]);
- mapped=computed(()=>new Set(this.data()?.tasks.filter(t=>t.status!=='DRAFT').flatMap(t=>t.referenceCodes)??[]));
+ mapped=computed(()=>mappedReferences(this.data()?.tasks??[],this.data()?.goals??[]));
  active=computed(()=>this.data()?.tasks.filter(t=>['ASSIGNED','IN_PROGRESS','BLOCKED'].includes(t.status)).length??0);
  reviews=computed(()=>this.data()?.tasks.filter(t=>t.status==='IN_REVIEW').length??0);
  plannedMinutes=computed(()=>this.data()?.tasks.filter(t=>!['DRAFT','DONE'].includes(t.status)).reduce((s,t)=>s+t.plannedMinutes,0)??0);
