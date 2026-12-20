@@ -39,6 +39,8 @@ import java.util.Map;
 @RequestMapping("/api/v1/session")
 public class SessionController {
     private final ch.bbnator.identity.application.LoginAttemptLimiter limiter = new ch.bbnator.identity.application.LoginAttemptLimiter(60,4096,java.time.Duration.ofMinutes(1).toNanos(),System::nanoTime);
+    @org.springframework.beans.factory.annotation.Value("${bbnator.auth.trusted-proxy-hosts:}")
+    private String trustedProxyHosts = "";
     private final AuthenticationManager authenticationManager;
     private final ObjectProvider<CsrfTokenRepository> csrfTokenRepository;
     private final SecurityContextRepository securityContextRepository = new HttpSessionSecurityContextRepository();
@@ -66,7 +68,7 @@ public class SessionController {
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@Valid @RequestBody LoginRequest body, HttpServletRequest request, HttpServletResponse response) {
-        if (!limiter.allow(request.getRemoteAddr())) {
+        if (!limiter.allow(ch.bbnator.identity.application.TrustedClientAddress.resolve(request.getRemoteAddr(), request.getHeader("X-BBNATOR-Client-IP"), trustedProxyHosts))) {
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).header("Retry-After", "60").body(Map.of("error", "try_later"));
         }
         Authentication authentication;

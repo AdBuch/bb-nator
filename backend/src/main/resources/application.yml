@@ -47,6 +47,7 @@ bbnator:
     # The demo profile refuses to start unless this is explicitly true (see DemoSafetyGuard).
     acknowledged: ${BBNATOR_DEMO_ACKNOWLEDGED:false}
   auth:
+    trusted-proxy-hosts: ${BBNATOR_TRUSTED_PROXY_HOSTS:}
     tenant-id: ${BBNATOR_TENANT_ID:local}
     ldap:
       # Empty URL disables sign-in: every login attempt is answered with 503.
