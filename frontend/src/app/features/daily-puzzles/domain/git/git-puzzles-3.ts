@@ -280,10 +280,10 @@ export const GIT_PUZZLES_3: GitPuzzle[] = [
   {
     id: 133, level: 2, topic: 'Remote', title: 'Verwaiste Tracking-Branches',
     story: 'Auf origin wurde feature/done gelöscht. Lokal gibt es noch origin/feature/done und den Branch feature/done (gemergt).',
-    goal: 'Entferne origin/feature/done (durch fetch) und den lokalen Branch feature/done.',
+    goal: 'Entferne origin/feature/done (beim Holen aufräumen) und den lokalen Branch feature/done.',
     setup: ['c Init', 'git switch -c feature/done', 'c "Done"', 'git switch main', 'git merge feature/done', 'remote init', 'remote delete feature/done'],
-    solution: ['git fetch', 'git branch -d feature/done'],
-    hints: ['fetch räumt hier gelöschte Remote-Branches gleich mit auf (prune).'],
+    solution: ['git fetch --prune', 'git branch -d feature/done'],
+    hints: ['Ein normales "git fetch" lässt origin/… von gelöschten Remote-Branches stehen.', 'Mit "git fetch --prune" räumt Git sie beim Holen auf.'],
   },
   {
     id: 134, level: 4, topic: 'Remote', title: 'Lease rettet den Tag',

@@ -112,6 +112,15 @@ class DemoLearningIntegrationTest {
             .andExpect(status().isOk()).andExpect(jsonPath("$[?(@.title == 'Timeline test')]").isEmpty());
         mvc.perform(post("/api/v1/demo/activity/game-share").contentType(MediaType.APPLICATION_JSON)
             .content("{\"learnerId\":\""+learner+"\",\"game\":\"sql\",\"puzzleId\":151}")).andExpect(status().isBadRequest());
+        mvc.perform(post("/api/v1/demo/activity/game-share").contentType(MediaType.APPLICATION_JSON)
+            .content("{\"learnerId\":\""+learner+"\",\"game\":\"prompt\",\"puzzleId\":12}")).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/demo/activity").param("day",today).param("learnerId",learner))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[?(@.title == 'Daily Prompt #12')].source").value(org.hamcrest.Matchers.contains("PROMPT_GAME")));
+        mvc.perform(post("/api/v1/demo/activity/game-share").contentType(MediaType.APPLICATION_JSON)
+            .content("{\"learnerId\":\""+learner+"\",\"game\":\"prompt\",\"puzzleId\":31}")).andExpect(status().isBadRequest());
+        mvc.perform(post("/api/v1/demo/activity/game-share").contentType(MediaType.APPLICATION_JSON)
+            .content("{\"learnerId\":\""+learner+"\",\"game\":\"chess\",\"puzzleId\":1}")).andExpect(status().isBadRequest());
     }
 
     @Test void invalidInputIsRejected() throws Exception {

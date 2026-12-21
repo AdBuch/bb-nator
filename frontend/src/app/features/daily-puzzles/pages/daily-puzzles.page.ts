@@ -1,9 +1,13 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
 import { GitGameComponent } from '../components/git-game.component';
+import { PromptGameComponent } from '../components/prompt-game.component';
 import { SqlGameComponent } from '../components/sql-game.component';
-import { GameKind, Progress, currentStreak, dailyNumber, loadProgress, localDayKey, recordSolved, saveProgress, unlockedCount } from '../domain/daily';
+import { GAME_KINDS, GameKind, Progress, currentStreak, dailyNumber, loadProgress, localDayKey, recordSolved, saveProgress, unlockedCount } from '../domain/daily';
 import { GIT_PUZZLES } from '../domain/git/git-puzzles';
 import { SQL_PUZZLES } from '../domain/sql/sql-puzzles';
+import { PROMPT_PUZZLES } from '../domain/prompt/prompt-puzzles';
+
+const PUZZLES: Record<GameKind, readonly { id: number; title: string }[]> = { git: GIT_PUZZLES, sql: SQL_PUZZLES, prompt: PROMPT_PUZZLES };
 
 function storage(): Storage | null {
   try { return typeof localStorage === 'undefined' ? null : localStorage; } catch { return null; }
@@ -11,14 +15,14 @@ function storage(): Storage | null {
 
 @Component({
   selector: 'app-daily-puzzles',
-  imports: [GitGameComponent, SqlGameComponent],
+  imports: [GitGameComponent, SqlGameComponent, PromptGameComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="headline">
       <div>
         <span class="eyebrow">TAGESRÄTSEL</span>
         <h1>Jeden Tag ein Rätsel.</h1>
-        <p>Git-Challenge und SQL-Challenge – vom ersten Commit bis zum interaktiven Rebase, vom ersten SELECT bis zur Fensterfunktion.</p>
+        <p>Git, SQL und Prompting – vom ersten Commit bis zum interaktiven Rebase, vom ersten SELECT bis zur Fensterfunktion, vom ersten Prompt bis zum datenschutzsicheren Profi-Prompt.</p>
       </div>
     </section>
 
@@ -28,6 +32,9 @@ function storage(): Storage | null {
       </button>
       <button type="button" role="tab" [attr.aria-selected]="game()==='sql'" [class.selected]="game()==='sql'" (click)="select('sql')">
         <strong>Daily Query</strong><small>SQL · {{ solvedCount('sql') }}/{{ total('sql') }} gelöst · Serie {{ streak('sql') }}</small>
+      </button>
+      <button type="button" role="tab" [attr.aria-selected]="game()==='prompt'" [class.selected]="game()==='prompt'" (click)="select('prompt')">
+        <strong>Daily Prompt</strong><small>Prompting · {{ solvedCount('prompt') }}/{{ total('prompt') }} gelöst · Serie {{ streak('prompt') }}</small>
       </button>
     </div>
 
@@ -49,8 +56,10 @@ function storage(): Storage | null {
 
     @if (game() === 'git') {
       <app-git-game [puzzle]="gitPuzzle()" (solvedChange)="onSolved('git', gitPuzzle().id, $event)" />
-    } @else {
+    } @else if (game() === 'sql') {
       <app-sql-game [puzzle]="sqlPuzzle()" (solvedChange)="onSolved('sql', sqlPuzzle().id, $event)" />
+    } @else {
+      <app-prompt-game [puzzle]="promptPuzzle()" (solvedChange)="onSolved('prompt', promptPuzzle().id, $event)" />
     }
     @if(demoShareName() && isSolved(game(),current())) {
       <section class="panel" aria-label="Freiwillige Demo-Freigabe">
@@ -76,7 +85,7 @@ export class DailyPuzzlesPage {
   ngOnInit(): void { this.game.set(this.initialGame()); }
   readonly practice = signal(false);
   readonly progress = signal<Progress>(loadProgress(storage()));
-  private readonly chosen = signal<Record<GameKind, number | null>>({ git: null, sql: null });
+  private readonly chosen = signal<Record<GameKind, number | null>>({ git: null, sql: null, prompt: null });
 
   readonly today = computed(() => dailyNumber(this.now, this.total(this.game())));
   readonly current = computed(() => this.chosen()[this.game()] ?? this.today());
@@ -84,12 +93,13 @@ export class DailyPuzzlesPage {
     set: (n: number) => this.chosen.update(c => ({ ...c, [this.game()]: n })),
   };
   readonly available = computed(() => {
-    const list = this.game() === 'git' ? GIT_PUZZLES : SQL_PUZZLES;
+    const list = PUZZLES[this.game()];
     const max = this.practice() ? list.length : unlockedCount(this.now, list.length);
     return list.slice(0, max).map(p => ({ id: p.id, title: p.title }));
   });
   readonly gitPuzzle = computed(() => GIT_PUZZLES[this.chosenFor('git') - 1]);
   readonly sqlPuzzle = computed(() => SQL_PUZZLES[this.chosenFor('sql') - 1]);
+  readonly promptPuzzle = computed(() => PROMPT_PUZZLES[this.chosenFor('prompt') - 1]);
 
   constructor() {
     const refresh = () => this.advanceDay(new Date());
@@ -105,7 +115,7 @@ export class DailyPuzzlesPage {
   /** Neuer Tag: Das gerade offene Rätsel bleibt stehen (kein Verlust laufender Arbeit), das neue Tagesrätsel ist per Link erreichbar. */
   private advanceDay(d: Date): void {
     if (localDayKey(d) === localDayKey(this.today$())) return;
-    this.chosen.update(c => ({ git: this.chosenFor('git', c), sql: this.chosenFor('sql', c) }));
+    this.chosen.update(c => Object.fromEntries(GAME_KINDS.map(g => [g, this.chosenFor(g, c)])) as Record<GameKind, number>);
     this.today$.set(d);
   }
 
@@ -113,7 +123,7 @@ export class DailyPuzzlesPage {
     return c[g] ?? dailyNumber(this.now, this.total(g));
   }
 
-  total(g: GameKind): number { return g === 'git' ? GIT_PUZZLES.length : SQL_PUZZLES.length; }
+  total(g: GameKind): number { return PUZZLES[g].length; }
   select(g: GameKind): void { this.game.set(g); }
   solvedCount(g: GameKind): number { return Object.keys(this.progress()[g].solved).length; }
   streak(g: GameKind): number { return currentStreak(this.progress()[g], this.now); }

@@ -10,6 +10,7 @@ import { WorldPreviewComponent } from './features/worlds/components/world-previe
 import type { WorldAction, PreviewWorld } from './features/worlds/domain/worlds';
 import { SessionPage } from './features/identity/pages/session.page';
 import { DailyPuzzlesPage } from './features/daily-puzzles/pages/daily-puzzles.page';
+import type { GameKind } from './features/daily-puzzles/domain/daily';
 
 import { demoRoadmap, formatEffort, toPlannedMinutes } from './features/demo-planning/domain/planning';
 
@@ -24,7 +25,7 @@ interface UpdateStatus { current: string; latest: string; updateAvailable: boole
 export class App {
   private readonly http = inject(HttpClient);
   readonly view = signal<View>('home');
-  readonly game = signal<'git'|'sql'>('git');
+  readonly game = signal<GameKind>('git');
   readonly preview = signal<PreviewWorld>('ai');
   readonly learners = signal<Learner[]>([]);
   readonly tasks = signal<Task[]>([]);
@@ -51,7 +52,7 @@ export class App {
   select(v: View): void { this.view.set(v); }
   openWorld(action: WorldAction): void {
     switch(action) {
-      case 'git': case 'sql': this.game.set(action); this.select('raetsel'); break;
+      case 'git': case 'sql': case 'prompt': this.game.set(action); this.select('raetsel'); break;
       case 'missions': this.select('learner'); break;
       case 'learning': this.select('plan'); break;
       case 'reviews': this.select('mentor'); break;
@@ -103,7 +104,7 @@ export class App {
     this.http.post('/api/v1/demo/tasks', { learnerId:this.learnerId(),title:this.title().trim(),learningGoal:this.goal(),plannedMinutes,projectKey:this.projectKey()||null })
       .subscribe({next:()=>{this.notice.set('Aufgabe gespeichert.');this.title.set('');this.plannedHours.set('');this.reload();},error:()=>this.notice.set('Speichern fehlgeschlagen.')});
   }
-  sharePuzzle(result:{game:'git'|'sql';puzzleId:number}):void {
+  sharePuzzle(result:{game:GameKind;puzzleId:number}):void {
     if(this.mode()!=='demo'||!this.learnerId()||this.shareBusy())return;
     const learnerId=this.learnerId();
     this.shareBusy.set(true);this.shareNotice.set('');

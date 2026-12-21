@@ -1,6 +1,7 @@
 /** Tageslogik und lokaler Fortschritt der Raetsel. Fortschritt bleibt im Browser (localStorage), keine Server-Daten. */
 
-export type GameKind = 'git' | 'sql';
+export type GameKind = 'git' | 'sql' | 'prompt';
+export const GAME_KINDS: GameKind[] = ['git', 'sql', 'prompt'];
 
 /** Erster Tag der Raetselreihe. An diesem Tag gibt es Raetsel Nr. 1. */
 export const DAILY_START = '2026-12-18';
@@ -37,7 +38,8 @@ export type Progress = Record<GameKind, GameProgress>;
 export const STORAGE_KEY = 'bbnator.daily-puzzles.v1';
 
 export function emptyProgress(): Progress {
-  return { git: { solved: {}, streak: 0, lastDailyDay: null }, sql: { solved: {}, streak: 0, lastDailyDay: null } };
+  const empty = (): GameProgress => ({ solved: {}, streak: 0, lastDailyDay: null });
+  return { git: empty(), sql: empty(), prompt: empty() };
 }
 
 export interface KeyValueStore { getItem(k: string): string | null; setItem(k: string, v: string): void; }
@@ -48,7 +50,7 @@ export function loadProgress(store: KeyValueStore | null): Progress {
     if (!raw) return emptyProgress();
     const p = JSON.parse(raw) as Partial<Progress>;
     const e = emptyProgress();
-    return { git: { ...e.git, ...p.git }, sql: { ...e.sql, ...p.sql } };
+    return { git: { ...e.git, ...p.git }, sql: { ...e.sql, ...p.sql }, prompt: { ...e.prompt, ...p.prompt } };
   } catch {
     return emptyProgress();
   }

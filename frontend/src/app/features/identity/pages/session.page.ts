@@ -11,6 +11,7 @@ import { WorldLabComponent } from '../../worlds/components/world-lab.component';
 import { WorldPreviewComponent } from '../../worlds/components/world-preview.component';
 import type { PreviewWorld, WorldAction } from '../../worlds/domain/worlds';
 import { DailyPuzzlesPage } from '../../daily-puzzles/pages/daily-puzzles.page';
+import type { GameKind } from '../../daily-puzzles/domain/daily';
 
 @Component({
   selector:'app-session-page',
@@ -128,7 +129,7 @@ export class SessionPage {
     this.workspaceTab.set(section);
     if(!this.isWorkspace())this.select(this.access().mentor?'mentor':'learner');
   }
-  readonly game = signal<'git'|'sql'>('git');
+  readonly game = signal<GameKind>('git');
   readonly preview = signal<PreviewWorld>('ai');
   readonly access = computed(()=>roleView(this.user()?.roles ?? []));
 
@@ -158,7 +159,7 @@ export class SessionPage {
     const a=this.access();
     if (!a.mentor && !a.learner) return;
     switch(action) {
-      case 'git': case 'sql': this.game.set(action); this.select('games'); break;
+      case 'git': case 'sql': case 'prompt': this.game.set(action); this.select('games'); break;
       case 'missions': this.openWorkspace('tasks'); break;
       case 'learning': this.openWorkspace('plan'); break;
       case 'reviews': this.openWorkspace('feedback'); break;

@@ -371,7 +371,7 @@ export class GitEngine {
       case 'stash': return this.stashCmd(a);
       case 'reflog': return this.reflogCmd();
       case 'clean': return this.clean(a);
-      case 'fetch': return this.fetch();
+      case 'fetch': return this.fetch(a);
       case 'pull': return this.pull(a);
       case 'push': return this.push(a);
       case 'remote': return { ok: true, output: this.state.remote ? 'origin' : '' };
@@ -864,7 +864,7 @@ export class GitEngine {
     if (this.isAncestor(theirs, ours)) return { ok: true, output: 'Bereits aktuell.' };
     this.state.origHead = ours;
     const label = theirsRev;
-    const defaultMsg = message ?? `Merge branch '${label.replace(/^origin\//, '')}'${label.startsWith('origin/') ? ` of origin` : ''}`;
+    const defaultMsg = message ?? defaultMergeMessage(label, this.currentBranch());
     if (this.isAncestor(ours, theirs) && !noFf && !squash) {
       this.moveHead(theirs, `merge ${label}: Fast-forward`);
       this.checkoutTree(this.state.commits[theirs].tree);
@@ -945,8 +945,7 @@ export class GitEngine {
   private stepMessage(item: TodoItem, op: SequencerOp): string {
     const c = this.state.commits[item.commit];
     if (op.kind === 'revert') {
-      const first = c.message.split('\n')[0];
-      return `Revert "${first}"`;
+      return revertMessage(c, op.mainline);
     }
     return item.message ?? c.message;
   }
@@ -1427,10 +1426,11 @@ export class GitEngine {
     }
   }
 
-  private fetch(): GitResult {
+  /** Wie echtes Git: geloeschte Remote-Branches verschwinden nur mit --prune (-p) aus origin/…. */
+  private fetch(a: string[] = []): GitResult {
     if (!this.state.remote) return { ok: false, output: "fatal: 'origin' ist kein Git-Repository" };
     const out: string[] = [];
-    const prune = true;
+    const prune = a.includes('--prune') || a.includes('-p');
     for (const [b, id] of Object.entries(this.state.remote.branches)) {
       const old = this.state.tracking[b];
       if (old !== id) out.push(old ? `   ${old}..${id}  ${b} -> origin/${b}` : ` * [neuer Branch]  ${b} -> origin/${b}`);
@@ -1501,12 +1501,21 @@ export class GitEngine {
 
   private sigCache = new Map<string, string>();
 
+  /**
+   * Revert-Nachrichten nennen die ID des rueckgaengig gemachten Commits. Fuer den Vergleich zaehlt dessen
+   * Inhalt, nicht die zufaellige ID: Wer denselben Commit neu erzeugt und dann revertiert, loest das Raetsel.
+   */
+  private withReferencedSignatures(message: string): string {
+    return message.replace(/^(This reverts commit |changes made to )([0-9a-f]+)/gm,
+      (whole, prefix: string, id: string) => (this.state.commits[id] ? `${prefix}<${this.signature(id)}>` : whole));
+  }
+
   /** Inhaltliche Signatur eines Commits (unabhaengig vom Hash). Merge-Nachrichten zaehlen nicht. */
   signature(id: string): string {
     const cached = this.sigCache.get(id);
     if (cached) return cached;
     const c = this.state.commits[id];
-    const msg = c.parents.length > 1 ? '<merge>' : c.message;
+    const msg = c.parents.length > 1 ? '<merge>' : this.withReferencedSignatures(c.message);
     const sig = shortHash(`${msg}|${canonTree(c.tree)}|${c.parents.map(p => this.signature(p)).join(',')}`) + shortHash(msg + c.parents.length);
     this.sigCache.set(id, sig);
     return sig;
@@ -1571,6 +1580,23 @@ export function compareFingerprints(actual: RepoFingerprint, goal: RepoFingerpri
 }
 
 export class GitError extends Error {}
+
+/** Standardnachricht wie bei Git: " into <branch>" ausser auf main/master. */
+function defaultMergeMessage(label: string, current: string | null): string {
+  const subject = label.startsWith('origin/') ? `Merge remote-tracking branch '${label}'` : `Merge branch '${label}'`;
+  return current && current !== 'main' && current !== 'master' ? `${subject} into ${current}` : subject;
+}
+
+/** Revert-Nachricht wie bei Git (ab 2.43: Revert eines Reverts heisst "Reapply"). */
+function revertMessage(c: Commit, mainline?: number): string {
+  const first = c.message.split('\n')[0];
+  const reverted = /^Revert "(.*)"$/.exec(first);
+  const subject = reverted ? `Reapply "${reverted[1]}"` : `Revert "${first}"`;
+  const body = c.parents.length > 1 && mainline
+    ? `This reverts commit ${c.id}, reversing\nchanges made to ${c.parents[mainline - 1]}.`
+    : `This reverts commit ${c.id}.`;
+  return `${subject}\n\n${body}`;
+}
 
 function validRefName(n: string): boolean {
   return /^[A-Za-z0-9._\/-]+$/.test(n) && !n.startsWith('-') && !n.includes('..') && !n.endsWith('/') && n !== 'HEAD';
