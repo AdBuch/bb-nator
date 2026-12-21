@@ -1,5 +1,5 @@
 /** UI navigation intents only; no access or competency decisions here. */
-export type WorldAction = 'missions' | 'git' | 'sql' | 'reviews' | 'learning' | 'journal' | 'ai' | 'smtp';
+export type WorldAction = 'missions' | 'git' | 'sql' | 'prompt' | 'reviews' | 'learning' | 'journal' | 'ai' | 'smtp';
 export type PreviewWorld = 'journal' | 'ai';
 
 export const worldCards = [

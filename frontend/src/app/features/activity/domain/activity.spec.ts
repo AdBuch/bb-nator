@@ -8,10 +8,10 @@ describe('daily overview',()=>{
   expect(eventTime('2026-12-18T23:30:00Z')).toBe('00:30');
  });
  it('distinguishes task, external, and game sources',()=>{
-  const events=['BBNATOR','JIRA','GITLAB','CI','GIT_GAME','SQL_GAME'].map(s=>event(s as ActivitySource));
-  expect(filterActivities(events,'ALL')).toHaveLength(6);
+  const events=['BBNATOR','JIRA','GITLAB','CI','GIT_GAME','SQL_GAME','PROMPT_GAME'].map(s=>event(s as ActivitySource));
+  expect(filterActivities(events,'ALL')).toHaveLength(7);
   expect(filterActivities(events,'BBNATOR')).toHaveLength(1);
   expect(filterActivities(events,'EXTERNAL')).toHaveLength(3);
-  expect(filterActivities(events,'GAMES')).toHaveLength(2);
+  expect(filterActivities(events,'GAMES')).toHaveLength(3);
  });
 });

@@ -56,8 +56,9 @@ public class DemoGatewayJpa implements DemoLearningService.Repository {
     public boolean shareGame(DemoActivity.GameShare share) {
         setTenant();
         if(!learners.existsById(share.learnerId()))throw new IllegalArgumentException("Unknown demo learner");
-        String source="git".equals(share.game())?"GIT_GAME":"SQL_GAME";
-        String title="git".equals(share.game())?"Daily Rebase":"Daily Query";
+        DemoActivity.Game game=DemoActivity.Game.of(share.game());
+        String source=game.source();
+        String title=game.title();
         int inserted=entityManager.createNativeQuery("""
             INSERT INTO demo_activity_event(id,tenant_id,learner_id,source,kind,title,detail,origin,reference)
             VALUES(:id,:tenant,:learner,:source,'GAME_SHARED',:title,'Freiwillig geteiltes Browser-Ergebnis','VOLUNTARY_SHARE',:reference)
