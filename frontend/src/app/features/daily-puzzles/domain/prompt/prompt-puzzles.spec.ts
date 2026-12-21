@@ -56,3 +56,18 @@ describe('copying the task', () => {
     expect(r.solved).toBe(false);
   });
 });
+
+describe('password placeholders', () => {
+  const p = PROMPT_PUZZLES.find(x => x.id === 23)!;
+  for (const placeholder of ['<PASSWORT>', '[PASSWORT]', '{PASSWORT}', '***', 'xxxx']) {
+    it(`accepts password=${placeholder}`, () => {
+      const r = evaluatePrompt(p, p.example.replace('password=<PASSWORT>', `password=${placeholder}`));
+      expect(r.leaks).toEqual([]);
+      expect(r.solved).toBe(true);
+    });
+  }
+  it('still flags a real password, also one starting with x', () => {
+    expect(evaluatePrompt(p, `${p.example} password=xyz12345`).leaks.map(l => l.label)).toContain('Passwort im Klartext');
+    expect(evaluatePrompt(p, `${p.example} password=xxxx1234`).leaks.map(l => l.label)).toContain('Passwort im Klartext');
+  });
+});

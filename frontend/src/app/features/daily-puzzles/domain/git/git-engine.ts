@@ -1501,12 +1501,21 @@ export class GitEngine {
 
   private sigCache = new Map<string, string>();
 
+  /**
+   * Revert-Nachrichten nennen die ID des rueckgaengig gemachten Commits. Fuer den Vergleich zaehlt dessen
+   * Inhalt, nicht die zufaellige ID: Wer denselben Commit neu erzeugt und dann revertiert, loest das Raetsel.
+   */
+  private withReferencedSignatures(message: string): string {
+    return message.replace(/^(This reverts commit |changes made to )([0-9a-f]+)/gm,
+      (whole, prefix: string, id: string) => (this.state.commits[id] ? `${prefix}<${this.signature(id)}>` : whole));
+  }
+
   /** Inhaltliche Signatur eines Commits (unabhaengig vom Hash). Merge-Nachrichten zaehlen nicht. */
   signature(id: string): string {
     const cached = this.sigCache.get(id);
     if (cached) return cached;
     const c = this.state.commits[id];
-    const msg = c.parents.length > 1 ? '<merge>' : c.message;
+    const msg = c.parents.length > 1 ? '<merge>' : this.withReferencedSignatures(c.message);
     const sig = shortHash(`${msg}|${canonTree(c.tree)}|${c.parents.map(p => this.signature(p)).join(',')}`) + shortHash(msg + c.parents.length);
     this.sigCache.set(id, sig);
     return sig;

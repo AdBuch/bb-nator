@@ -56,7 +56,8 @@ export const GENERAL_TRAPS: PromptTrap[] = [
   { label: 'E-Mail-Adresse', why: 'Echte Kontaktdaten gehören nicht in einen externen KI-Dienst. Ersetze sie durch Platzhalter wie <E-Mail>.', pattern: '[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}' },
   { label: 'AHV-Nummer', why: 'Die AHV-Nummer ist ein besonders schützenswerter Identifikator.', pattern: '756[. ]?\\d{4}[. ]?\\d{4}[. ]?\\d{2}' },
   { label: 'IBAN', why: 'Kontonummern gehören nie in einen Prompt.', pattern: '\\bch\\d{2}[ ]?(\\d{4}[ ]?){4}\\d' },
-  { label: 'Passwort im Klartext', why: 'Passwörter nie weitergeben – auch nicht zum „Prüfen“. Ersetze sie durch <PASSWORT>.', pattern: '(passwort|password|pwd|kennwort)\\s*[:=]\\s*(?!<)\\S{4,}' },
+  // Platzhalter wie <PASSWORT>, [PASSWORT], {PASSWORT}, *** oder xxxx sind erlaubt (siehe Raetsel #23).
+  { label: 'Passwort im Klartext', why: 'Passwörter nie weitergeben – auch nicht zum „Prüfen“. Ersetze sie durch <PASSWORT>.', pattern: '(passwort|password|pwd|kennwort)\\s*[:=]\\s*(?![<\\[{*]|x{3,}(?=[\\s,.;\'"]|$))\\S{4,}' },
   { label: 'Zugangs-Token', why: 'API-Tokens erlauben Zugriff auf Systeme. Entfernen oder durch <TOKEN> ersetzen.', pattern: '\\b(ghp_|glpat-|sk-|xox[bp]-)[a-z0-9_-]{8,}' },
 ];
 

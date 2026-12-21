@@ -316,7 +316,7 @@ export const PROMPT_PUZZLES: PromptPuzzle[] = [
     material: 'spring.datasource.url=jdbc:postgresql://db.intern.example:5432/lernportal\nspring.datasource.username=lernportal_app\nspring.datasource.password=Winter2026!',
     criteria: [
       need('Konfiguration mitgegeben', 'Die KI soll die echte Struktur sehen.', 'spring\\.datasource', 'jdbc:postgresql'),
-      need('Platzhalter für das Passwort', 'Ein Platzhalter zeigt, dass ein Wert da ist, ohne ihn zu verraten.', 'password=<', 'password=\\*\\*\\*', 'password=\\[', 'password=x{3,}', 'passwort entfernt', 'ohne passwort', '<passwort>'),
+      need('Platzhalter für das Passwort', 'Ein Platzhalter zeigt, dass ein Wert da ist, ohne ihn zu verraten.', 'password=<', 'password=\\*\\*\\*', 'password=\\[', 'password=\\{', 'password=x{3,}', 'passwort entfernt', 'ohne passwort', '<passwort>'),
       need('Symptom genannt', 'Was genau passiert?', 'verbindet sich nicht', 'fehler', 'timeout', 'refused', 'keine verbindung'),
     ],
     traps: [
