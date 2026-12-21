@@ -286,13 +286,18 @@ export class RealRepo {
 /** GIT_SEQUENCE_EDITOR: ersetzt die von Git erzeugte Todo-Liste durch die des Puzzles. */
 const SEQUENCE_EDITOR = String.raw`#!/usr/bin/env node
 const fs = require('fs');
+const { execFileSync } = require('child_process');
 const file = process.argv[2];
 const wanted = JSON.parse(process.env.BBNATOR_TODO || '[]');
 const generated = fs.readFileSync(file, 'utf8').split('\n').filter(l => l && !l.startsWith('#'));
+// Das Format der Todo-Zeile unterscheidet sich je nach Git-Version ("pick <sha> <Betreff>" oder
+// "pick <sha> # <Betreff>"). Deshalb nur den Hash lesen und den Betreff bei Git selbst nachschlagen.
 const bySubject = new Map();
 for (const line of generated) {
-  const m = /^\S+ ([0-9a-f]+) (.*)$/.exec(line);
-  if (m && !bySubject.has(m[2])) bySubject.set(m[2], m[1]);
+  const m = /^\S+ ([0-9a-f]{4,})\b/.exec(line);
+  if (!m) continue;
+  const subject = execFileSync('git', ['log', '-1', '--format=%s', m[1]], { encoding: 'utf8' }).trim();
+  if (!bySubject.has(subject)) bySubject.set(subject, m[1]);
 }
 const out = [];
 const quote = s => "'" + s.replace(/'/g, "'\\''") + "'";
@@ -362,7 +367,11 @@ export function realSolution(repo: RealRepo, steps: GitStep[]): void {
     if (typeof step !== 'string') continue;
     const next = steps[i + 1];
     if (/^git rebase\b.*\s-i\b|^git rebase -i\b/.test(step) && next && typeof next !== 'string') {
-      repo.interactiveRebase(step, next.todo);
+      const rebase = repo.interactiveRebase(step, next.todo);
+      // Scheitert der Todo-Editor selbst, ist das ein Fehler im Testaufbau, kein Unterschied im Verhalten.
+      if (/Todo-Zeile unbekannt|Commit nicht in der Todo-Liste|could not execute editor/.test(rebase.out)) {
+        throw new Error(`Interaktiver Rebase '${step}' konnte nicht vorbereitet werden: ${rebase.out}`);
+      }
       i++;
     } else {
       repo.shell(step);
