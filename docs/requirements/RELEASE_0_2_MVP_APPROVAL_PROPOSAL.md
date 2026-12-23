@@ -89,7 +89,7 @@ Die Skala ist **keine BiVo- oder QV-Note** und kein automatischer Score. Sie bew
 6. Rückstufung/Änderung erzeugt eine neue nachvollziehbare Revision.
 
 ### Fachliche Freigabe noch offen
-**F11-A** genaue fünf Stufendefinitionen fachlich freigeben; **F11-B** Berechtigung zur fachlichen Mentorbeurteilung, Zweitreview und Eskalation bei fehlender Kenntnisnahme; **F11-C** genügende Nachweisqualität / Wiederholungsbeobachtungen; **F11-D** Verwendung in Bildungsberichten und Umgang mit abweichenden Einschätzungen; **F11-E** Präsentation von Gesamtübersichten ohne undurchsichtige Scores. **Bereits entschieden** sind getrenntes qualitatives Aufgabenfeedback und Kompetenzbewertung, Selbsteinschätzung plus unabhängige Mentorbeurteilung, beidseitige Kenntnisnahme ohne Einigungszwang sowie Meilenstein-/Semester-Rhythmus. Details in [F11](../features/F11-nachweise-bewertung.md#bewertungsworkflow-nach-fachlichen-entscheiden-stand-2026-12-23).
+**F11-A** genaue fünf Stufendefinitionen fachlich freigeben; **F11-B** Berechtigung zur fachlichen Mentorbeurteilung, Zweitreview und Eskalation bei fehlender Kenntnisnahme; **F11-C** (Grundsatz entschieden: Anforderungen je Kompetenz und Stufe; konkrete Nachweisqualität, Mindestanforderungen und Wiederholungsbeobachtungen noch offen); **F11-D** Verwendung in Bildungsberichten und Umgang mit abweichenden Einschätzungen; **F11-E** Präsentation von Gesamtübersichten ohne undurchsichtige Scores. **Bereits entschieden** sind getrenntes qualitatives Aufgabenfeedback und Kompetenzbewertung, Selbsteinschätzung plus unabhängige Mentorbeurteilung, beidseitige Kenntnisnahme ohne Einigungszwang Meilenstein-/Semester-Rhythmus sowie kompetenz- und stufenabhängige Nachweisanforderungen. Die vorgeschlagenen Standardprofile, Revisionshistorie und Lernendenansicht sind in [F11](../features/F11-nachweise-bewertung.md#kompetenzabhängiger-nachweisstandard-und-lernendenansicht-2026-12-24) beschrieben, noch nicht freigegeben. Details in [F11](../features/F11-nachweise-bewertung.md#bewertungsworkflow-nach-fachlichen-entscheiden-stand-2026-12-23).
 
 ## 3. F06 · Versionierter offizieller BiVo-2021-Katalog
 
@@ -183,7 +183,7 @@ Die Skala ist **keine BiVo- oder QV-Note** und kein automatischer Score. Sie bew
 | ID | Entscheidung, die eine berechtigte Person treffen muss | Status |
 | --- | --- | --- |
 | F01-A–F01-F | LDAP-Identität, Tenant-Kontext, Bootstrap-Admin, Rollen-/Klasse-D-Berechtigung, Drosselung, TLS/Secrets | **Offen** |
-| F11-A–F11-E | Qualitatives Aufgabenfeedback und getrennte Kompetenzbewertung, beidseitige Kenntnisnahme und Semester-Rhythmus **entschieden**; Rubrik-Details, Berechtigungen, Nachweise und Ausnahmen **offen** | **Teilweise fachlich entschieden** |
+| F11-A–F11-E | Qualitatives Aufgabenfeedback und getrennte Kompetenzbewertung, beidseitige Kenntnisnahme, Semester-Rhythmus und kompetenz-/stufenabhängiger Nachweisstandard **entschieden**; Rubrik-Details, konkrete Nachweisanforderungen, Historien-/UI-Details, Berechtigungen und Ausnahmen **offen** | **Teilweise fachlich entschieden** |
 | F06-A–F06-E | Originalquelle, Version/Format, Textrechte, fachliche Freigabe, Fehler-/Sprachbehandlung | **Offen** |
 | F29-A–F29-E | fünf Vorlagen, Zeitbudget, Kurationsrechte, Teilbarkeit, Zielzuordnung | **Vorgeschlagen** |
 | F05 / F03 | Aufbewahrungsfristen, Datenschutz-/Organisationsprüfung und Zugriff auf sensible Unterlagen | **Offen** |
