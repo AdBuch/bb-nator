@@ -2,6 +2,8 @@
 
 This is the **operational entry point** for Claude, Codex, Goose and other coding agents. Read [AGENTS.md](AGENTS.md) first.
 
+**Automated pipeline:** when you run as part of the agent pipeline, [docs/process/PIPELINE.md](docs/process/PIPELINE.md) takes precedence over this playbook for picking work, branching, review rounds and merging. Your work item and its spec come from [docs/roadmap.json](docs/roadmap.json).
+
 ## Active interactive demo slice
 
 Release v0.2a demo is implemented on `feat/0.2a-demo-and-updater` against `release/0.2-learning-path`. It uses only synthetic records; the view switch is **not login or authorization**. Refer to [the demo release checklist](docs/requirements/RELEASE_0_2A.md) and [updater safety rules](docs/process/UPDATES.md).

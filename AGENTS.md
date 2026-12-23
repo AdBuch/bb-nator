@@ -4,7 +4,9 @@
 Build an educational tool that strengthens apprentice independence, practical competence, reflection and successful EFZ completion.
 
 ## Mandatory workflow
-Follow [STEPS.md](STEPS.md): **plan → develop → independent review → test → human-approved merge → next step**.
+Follow [STEPS.md](STEPS.md): **plan → develop → independent review → test → merge → next step**.
+
+The AI pipeline ([PIPELINE.md](docs/process/PIPELINE.md), [ADR-0003](docs/architecture/ADR-0003-agent-pipeline-and-gitops.md)) defines who does what: Claude writes [`docs/roadmap.json`](docs/roadmap.json) and the [specs](docs/specs/README.md), Mistral builds the first `ready` item, Codex reviews. Feature PRs into `release/*` merge automatically after a clean Codex review of the head commit and green CI, unless they touch a human-gate path. Merges into `main` and production rollouts stay human-approved.
 
 ## Release 0.1 implementation resources
 - [Release 0.1 execution checklist](docs/requirements/RELEASE_0_1.md)
@@ -21,7 +23,7 @@ Follow [STEPS.md](STEPS.md): **plan → develop → independent review → test 
 - [Direct Jira/GitLab and BCS Agent integration architecture](docs/architecture/INTEGRATION_AND_REUSE_PLAN.md)
 - [Identity, tenancy and data protection decisions](docs/architecture/ADR-0002-identity-tenancy-data-protection.md)
 - [Data protection mechanism](docs/requirements/PRIVACY.md)
-- [Roadmap](docs/ROADMAP.md) and [feature documents](docs/features/README.md): update the feature's status and decisions when implementing it
+- [Roadmap](docs/ROADMAP.md) (source: [roadmap.json](docs/roadmap.json)), [implementation specs](docs/specs/README.md) and [feature documents](docs/features/README.md): update the feature's status and decisions when implementing it
 - [Consolidated user requirements and delivery dependencies](docs/roadmap/PRODUCT_BACKLOG.md)
 - [Current PR/branch audit and unresolved review risks](docs/roadmap/BRANCH_AUDIT_2026-11-23.md)
 
