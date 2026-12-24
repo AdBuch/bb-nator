@@ -116,7 +116,7 @@ Die Skala ist **keine BiVo- oder QV-Note** und kein automatischer Score. Sie bew
 - Fehlende/mehrdeutige Leistungsziele im UI als **«Import unvollständig»**, nicht als 0 % Fortschritt.
 
 ### Fachliche Freigabe noch offen
-**F06-A** amtliche Originaldatei und genaues Ausgabeformat; **F06-B** Herausgeber/Publikationsstand und Quellkennungen; **F06-C** Nutzungs-/Weitergaberechte; **F06-D** Freigabeverantwortliche Fachperson; **F06-E** Umgang mit nicht maschinenlesbaren Teilen, Importfehlern und Sprachvarianten. Die konkrete BiVo-Hierarchie wird **erst nach Quelleinsicht** befüllt.
+**F06-A** amtliche Gültigkeit der vorliegenden Fassung je Kohorte und autorisiertes Importformat; **F06-B** Herausgeber/Publikationsstand und Quellkennungen abschliessend verifizieren; **F06-C** Nutzungs-/Weitergaberechte; **F06-D** Freigabeverantwortliche Fachperson; **F06-E** Umgang mit nicht maschinenlesbaren Teilen, Importfehlern und Sprachvarianten. **Fachlich entschieden (2026-12-24, C):** vollständige amtliche Zielhierarchie plus separate technische/betriebliche Detailziele. [F06-Quellenabgleich](../features/F06-bivo-import.md#quellenabgleich-und-zielhierarchie-2026-12-24) konkretisiert die Struktur anhand der bereitgestellten Bildungsplan- und Modulplandokumente, unterscheidet Lernort-Module, Bloom-K-Stufe, F11-Bewertung und QV-Kriterien. Import und vollständige Zuordnung sind noch nicht erfolgt; keine offiziellen Volltexte/Fixtures im öffentlichen Repo. Konkrete Gültigkeit, Rechte und organisatorische Freigabe bleiben offen.
 
 ## 4. F29/F10 · Fünf konkrete Startvorlagen
 
@@ -184,7 +184,7 @@ Die Skala ist **keine BiVo- oder QV-Note** und kein automatischer Score. Sie bew
 | --- | --- | --- |
 | F01-A–F01-F | LDAP-Identität, Tenant-Kontext, Bootstrap-Admin, Rollen-/Klasse-D-Berechtigung, Drosselung, TLS/Secrets | **Offen** |
 | F11-A–F11-E | Qualitatives Aufgabenfeedback und getrennte Kompetenzbewertung, beidseitige Kenntnisnahme, Semester-Rhythmus und kompetenz-/stufenabhängiger Nachweisstandard und Standardlehrplan mit individuell anpassbaren Soll-Stufen **entschieden**; Rubrik-Details, konkrete Nachweisanforderungen, Historien-/UI-Details, Berechtigungen und Ausnahmen **offen** | **Teilweise fachlich entschieden** |
-| F06-A–F06-E | Originalquelle, Version/Format, Textrechte, fachliche Freigabe, Fehler-/Sprachbehandlung | **Offen** |
+| F06-A–F06-E | Vollständige Hierarchie mit separaten technischen Zielen **entschieden**; amtliche Gültigkeit, Format, Textrechte, fachliche Freigabe, Fehler-/Sprachbehandlung und Mapping **offen** | **Teilweise fachlich entschieden** |
 | F29-A–F29-E | fünf Vorlagen, Zeitbudget, Kurationsrechte, Teilbarkeit, Zielzuordnung | **Vorgeschlagen** |
 | F05 / F03 | Aufbewahrungsfristen, Datenschutz-/Organisationsprüfung und Zugriff auf sensible Unterlagen | **Offen** |
 | MVP | Kernworkflow und eindeutiges Pilot-Release-Gate | **Vorgeschlagen** |

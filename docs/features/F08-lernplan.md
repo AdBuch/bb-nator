@@ -95,3 +95,7 @@ Die Beispiele sind **synthetische betriebliche Zielnamen und exemplarische Soll-
 - F06-Ziele bleiben unverändert; Betrieb und Individualplan referenzieren sie, ohne offiziellen Lernort zu manipulieren. Zugriffe auf fremde Pläne sind abgewiesen.
 
 **Offen für fachliche Freigabe:** Struktur und Eigentümer der Standard-/Betriebsvorlagen, konkrete BiVo-Abdeckungsmatrix und Soll-Stufen, Rechte und Freigabe von Änderungen, Behandlung nicht regulärer Lehrverläufe und Datenschutz. F06/F07/F11 bleiben getrennt.
+
+## Quellenbasierte Planüberlagerung (2026-12-24)
+
+Der [F06-Quellenabgleich](F06-bivo-import.md#quellenabgleich-und-zielhierarchie-2026-12-24) unterscheidet amtliche betriebliche Leistungsziele, Lernort-Module sowie den bereitgestellten BBZ-Modul-/Fachplan 2021 (V1.2, 11.07.2024). **Vorschlag:** Schul-/üK-Termine und Modulsemester aus dem jeweiligen dokumentierten Anbieter-/Kohortenplan als separate Perspektiven anzeigen, nicht als allgemeingültiges betriebliches Soll übernehmen. Technische Ziele (F07) und offizielle Ziele erhalten getrennte Soll-/Ist-Einträge; Pflichtabdeckung basiert ausschliesslich auf anwendbaren offiziellen Leistungszielen. Kein automatischer Stufenaufstieg bei Modulabschluss; Bloom-K-Stufen sind keine internen Soll-Werte.
