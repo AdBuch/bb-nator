@@ -49,3 +49,7 @@ Keine Personendaten.
 ## Vorschlag zur fachlichen MVP-Freigabe (2026-11-23)
 
 [Versionierter BiVo-Katalog, Importschema, Validierungsworkflow und Akzeptanztests](../requirements/RELEASE_0_2_MVP_APPROVAL_PROPOSAL.md#3-f06--versionierter-offizieller-bivo-2021-katalog) sind als **Freigabevorschlag** präzisiert. Keine offiziellen Codes oder Volltexte werden ohne geprüfte Quelle und Weitergaberechte ins öffentliche Repository aufgenommen. Die konkrete Quelle, Version, Freigabeverantwortung und Behandlung von Quellfehlern bleiben offen.
+
+## Schnittstelle zur Semesterplanung (2026-12-24)
+
+Gemäss fachlich entschiedenem F11-Planungsgrundsatz (Standardlehrplan mit individuellen Soll-Stufen) liefert F06 unveränderliche offizielle Zielversionen als Referenz für [F08](F08-lernplan.md#standardplan-und-individuelle-soll-stufen-2026-12-24). Betriebliche Semesterzuordnung, interne Soll-Stufe (F11-Bewertungsskala 0–4; planbare Soll-Stufen vorgeschlagen 1–4) und Aufgaben gehören **nicht** in den amtlichen Katalog. Nur explizit in der Quelle vorhandene Lernort-/Zeitangaben werden als amtlich importiert; lokale Ableitungen getrennt kennzeichnen. Fehlende Zielzuordnungen bzw. unvollständiger Import bleiben sichtbar. Keine offizielle Zieltext-/Codeübernahme ohne geprüfte Herkunft und Rechte; die konkrete Quelle und fachliche Freigabe bleiben offen.

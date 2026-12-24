@@ -33,6 +33,7 @@ Bewertungen: Mentor ist Autor, Lernende/r ist betroffene Person mit vollem Leser
 - 2026-12-23 – **Fachlich entschieden:** Lernende geben zuerst eine eigene Selbsteinschätzung mit Begründung und Nachweisen ab; der zuständige Mentor erstellt eine unabhängige Einschätzung. **Beide bestätigen die Kenntnisnahme**, um den gemeinsamen Bewertungsprozess abzuschliessen. **Übereinstimmung der Stufen ist nicht erforderlich**; abweichende Meinungen bleiben sichtbar, unverändert dokumentiert und können im Gespräch erläutert werden. Die fachliche Mentorbeurteilung bleibt als solche gekennzeichnet, sie ist keine automatisch vereinbarte oder amtliche Note.
 - 2026-12-23 – **Fachlich entschieden:** Kompetenzbewertungen erfolgen **laufend bei relevanten Meilensteinen** und werden **einmal pro Semester konsolidiert**. Nicht jede erledigte Aufgabe erfordert eine Neubewertung.
 - 2026-12-24 – **Fachlich entschieden (F11-C, Grundsatz):** Nachweisanforderungen richten sich nach konkreter Kompetenz und angestrebter Stufe. Kein globales fixes Minimum für alle Kompetenzen; ein geeigneter Nachweis kann bei einfachen Zielen genügen, höhere oder komplexere Anforderungen können mehrere unabhängige Beobachtungen erfordern. Konkrete Regeln pro Stufe und Kompetenz bleiben zur fachlichen Freigabe offen.
+- 2026-12-24 – **Fachlich entschieden (Product Owner):** Standardlehrplan mit individuellen Anpassungen (C). Vordefinierte Soll-Stufen je Kompetenz und Semester; Berufsbildner können sie individuell anpassen. Offizielle Bildungsziele bleiben unverändert; Soll-Stufe und beobachtete Ist-Stufe sind getrennt. Konkrete Soll-Matrix, Freigabe-/Versionsregeln und Zuständigkeiten sind noch Vorschläge.
 - **Noch offen:** genaue Nachweisarten und -qualitätsstandards je Stufe/Kompetenz; technische Unveränderlichkeit/Versionierung der Historie; Umgang mit ausbleibender Kenntnisnahme und Fristen; konkrete Bewertungskompetenzen/Zweitreview; finale Rubrikdefinition 0–4 als betriebliche Regel.
 
 ## Quellen
@@ -123,3 +124,11 @@ Ein Kompetenzprofil beschreibt je Stufe zulässige Nachweisarten, Qualitätskrit
 - Lernende sehen nur die eigene autorisierte Historie; offene Kenntnisnahme ist sichtbar. Negative Zugriffs- und Korrekturtests sind Bestandteil der Abnahme.
 
 **Nächste fachliche Entscheide:** Standardprofile und Kompetenzvarianten, Verantwortlichkeit und Versionierung der Profile, letzter abgeschlossener Stand vs. laufender Stand in der Übersicht, Historien-/Semesterumfang und UI-Abgrenzung.
+
+## Soll-Stufen und Semesterplanung (2026-12-24)
+
+**Beschlossen:** Standardlehrplan mit individuellen Anpassungen (C). Die Soll-Stufe wird pro Ziel und Semester geplant, nicht pauschal je Lehrjahr. F08 definiert den Plan und F06/F07 die Zielreferenzen; F11 liefert ausschliesslich die evidenzbasierte Ist-Bewertung. Eine individuelle Soll-Änderung erzeugt keine neue Ist-Bewertung und kann eine Pflichtziellücke nicht verschwinden lassen.
+
+**Umsetzungsvorschlag:** Anzeige des Standard-Solls, individuellen Solls, letzten beidseitig abgeschlossenen Mentor-Ists, Selbsteinschätzung und offenen Bewertungen. Ist und Soll werden für dasselbe versionierte Ziel verglichen; ohne gültige Bewertung «nicht beurteilt», bei Stufe 0 «nicht ausreichend belegt», ohne planmässige Erwartung «noch nicht geplant», niemals als automatischer Misserfolg. Ein höheres Soll oder eine neu geplante Aufgabe führt ohne Nachweis nicht zum Stufenaufstieg. Eine vorzeitig belegte höhere Stufe bleibt erhalten. Am Semesterstichtag referenziert die Entwicklungsübersicht sowohl Planrevision als auch Bewertungsrevisionen; keine rückwirkende Änderung früherer Soll-/Ist-Stände. Siehe [F08](F08-lernplan.md#standardplan-und-individuelle-soll-stufen-2026-12-24).
+
+**Offen:** konkrete Rubrik, Standard-Soll-Matrix, Regeln für Kompetenzprofile/Katalogüberleitung, Rollen und allfällige Zweitfreigaben sowie Datenschutz/Aufbewahrung.
