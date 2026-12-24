@@ -44,3 +44,11 @@ Jede Perspektive bekommt eigene Quelle, Berechtigung und Verantwortlichkeit. Min
 - Externe Schul-/üK-Angaben sind als gemeldet/nachgewiesen gekennzeichnet und können offiziellen BiVo-Nachweisen nicht stillschweigend gleichgesetzt werden.
 - Jede Zielverknüpfung hat Bearbeiter, Datum, Quelle und Version; Änderungen bleiben historisiert.
 - **Akzeptanz:** Ein Demo-Lernprojekt kann gleichzeitig einem BiVo-Ziel, Firmenziel und persönlichem Wunsch zugeordnet sein, ohne dass ein Ziel automatisch als verifiziert gilt.
+
+## Schnittstelle zur Standard- und Individualplanung (2026-12-24)
+
+F07 hält die sieben Zielperspektiven als getrennte, versionierte Quellen. Gemäss entschiedenem F11-Grundsatz können Standard-Soll-Stufen je Ziel und Semester individuell angepasst werden; [F08](F08-lernplan.md#standardplan-und-individuelle-soll-stufen-2026-12-24) beschreibt den vorgeschlagenen Planaufbau. Eine betriebliche Technologie (z.B. JUnit) kann mehreren offiziellen Leistungszielen zugeordnet sein und umgekehrt. Diese geprüfte n:m-Zuordnung ersetzt weder die offiziellen Ziele noch eine Kompetenzbewertung. Persönliche Wünsche bleiben als Vorschläge gekennzeichnet; keine automatische Änderung der Pflichtziele. Die Verantwortlichkeit für Zuordnungsfreigabe und konkrete Semantik bleibt offen.
+
+## Offizielle Hierarchie und technische Detailziele (2026-12-24)
+
+**Fachlich entschieden (F06-C):** vollständige offizielle Hierarchie mit zusätzlichen separat versionierten technischen/betrieblichen Zielen. [F06](F06-bivo-import.md#quellenabgleich-und-zielhierarchie-2026-12-24) enthält Quellenabgleich und Zuordnungsbeispiele. F07 modelliert technische Ziele mit eigener ID und n:m-Relation `supports` (Vorschlag mit Begründung, Quelle, Prüfstatus). Detailziele können für die UI unter mehreren offiziellen Zielen erscheinen, sind aber keine amtlichen Unterknoten. Ein verifiziertes Detailziel oder eine abgeschlossene Aufgabe verifiziert offizielle Ziele nicht automatisch. Die konkrete Mapping-Matrix, Kurations-/Freigaberolle und Weiterverwendung der Quelle bleiben offen.
