@@ -1,0 +1,5 @@
+.git
+.gitignore
+*.tgz
+*.private.yaml
+*.private.yml

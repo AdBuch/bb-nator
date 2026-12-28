@@ -1,0 +1,10 @@
+# Approved development directory accounts and fictional learning data only.
+# Private overlay must set TLS Ingress, LDAP configuration and CIDRs.
+mode: pilot
+database:
+  name: bbnator_pilot
+tenant:
+  id: collab-dev
+  name: Collab development pilot
+ingress:
+  enabled: true

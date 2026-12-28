@@ -1,0 +1,27 @@
+{{- include "bb-nator.validate" . -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: bb-nator-config
+data:
+  SPRING_PROFILES_ACTIVE: {{ ternary "demo" "prod" (eq .Values.mode "preview") | quote }}
+  BBNATOR_DEMO_ACKNOWLEDGED: {{ eq .Values.mode "preview" | quote }}
+  BBNATOR_DEMO_IN_CLUSTER: {{ eq .Values.mode "preview" | quote }}
+  BBNATOR_PILOT_ENABLED: {{ eq .Values.mode "pilot" | quote }}
+  SESSION_COOKIE_SECURE: {{ ne .Values.mode "preview" | quote }}
+  BBNATOR_TENANT_ID: {{ .Values.tenant.id | quote }}
+  BBNATOR_TENANT_NAME: {{ .Values.tenant.name | quote }}
+  DB_HOST: {{ .Values.database.host | quote }}
+  DB_PORT: {{ .Values.database.port | quote }}
+  DB_NAME: {{ .Values.database.name | quote }}
+  DB_USER: {{ .Values.database.user | quote }}
+  LDAP_URL: {{ .Values.ldap.url | quote }}
+  LDAP_BASE: {{ .Values.ldap.base | quote }}
+  LDAP_USER_SEARCH_BASE: {{ .Values.ldap.userSearchBase | quote }}
+  LDAP_USER_SEARCH_FILTER: {{ .Values.ldap.userSearchFilter | quote }}
+  LDAP_SUBJECT_ATTRIBUTE: {{ .Values.ldap.subjectAttribute | quote }}
+  LDAP_ALLOW_INSECURE: "false"
+  BBNATOR_TRUSTED_PROXY_HOSTS: {{ .Values.auth.trustedProxyHosts | quote }}
+  BBNATOR_LOGIN_LIMIT_ATTEMPTS: {{ .Values.auth.loginLimitAttempts | quote }}
+  BBNATOR_LOGIN_LIMIT_CAPACITY: {{ .Values.auth.loginLimitCapacity | quote }}
+  BBNATOR_LOGIN_LIMIT_WINDOW: {{ .Values.auth.loginLimitWindow | quote }}

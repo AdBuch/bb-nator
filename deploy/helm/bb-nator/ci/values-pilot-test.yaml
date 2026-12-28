@@ -1,0 +1,16 @@
+# Render-only fixture; never deploy.
+database:
+  name: bbnator_pilot
+ldap:
+  url: ldaps://directory.example.invalid
+  base: dc=example,dc=invalid
+ingress:
+  className: test-ingress
+  host: bb-nator.example.invalid
+  tlsSecret: test-tls
+  tlsEnforcementReviewed: true
+networkPolicy:
+  ldapCidrs: ["192.0.2.20/32"]
+  ingressController:
+    namespace: ingress-test
+    podLabels: {app: ingress-test}
