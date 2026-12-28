@@ -111,10 +111,21 @@ jobs:
           grep -q 'SPRING_PROFILES_ACTIVE: prod' /tmp/bbnator-base.yaml
           grep -q 'SPRING_PROFILES_ACTIVE: demo' /tmp/bbnator-preview.yaml
 
+  helm:
+    name: Helm · Lint and render
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.17.3
+      - name: Test chart and fail-closed modes
+        run: bash deploy/helm/bb-nator/ci/test-render.sh
+
   images:
     name: Publish tested release images
     if: github.event_name == 'push' && github.ref == 'refs/heads/release/0.2-learning-path'
-    needs: [backend, frontend, updater, smoke, k8s]
+    needs: [backend, frontend, updater, smoke, k8s, helm]
     runs-on: ubuntu-latest
     permissions:
       contents: read

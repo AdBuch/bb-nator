@@ -1,0 +1,63 @@
+# One release per dedicated namespace: the bundled nginx expects service backend.
+# Default is locked (no preview APIs, no pilot, no Ingress). Supply a private overlay.
+mode: locked
+previewAcknowledged: false
+image:
+  backend: ghcr.io/adbuch/bb-nator-backend
+  frontend: ghcr.io/adbuch/bb-nator-frontend
+  # Matching immutable tag from the release CI summary; never use release-0.2/latest.
+  tag: ""
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+database:
+  host: ""
+  port: 5432
+  name: ""
+  user: bbnator_app
+  existingSecret: bb-nator-secrets
+  caConfigMap: company-ca
+tenant:
+  id: local
+  name: Local development
+ldap:
+  url: ""
+  base: ""
+  userSearchBase: ou=people
+  userSearchFilter: "(uid={0})"
+  subjectAttribute: uid
+auth:
+  # Explicit immediate proxy hosts/IPs only; empty is fail-closed for asserted IPs.
+  trustedProxyHosts: ""
+  loginLimitAttempts: 60
+  loginLimitCapacity: 4096
+  loginLimitWindow: 60s
+ingress:
+  enabled: false
+  # Confirm controller-specific HTTP redirect/denial and rate limiting.
+  tlsEnforcementReviewed: false
+  className: ""
+  host: ""
+  tlsSecret: ""
+  annotations: {}
+networkPolicy:
+  # Policies always enabled. Use narrowly scoped private CIDRs.
+  dbCidrs: []
+  ldapCidrs: []
+  dns:
+    namespace: kube-system
+    podLabels:
+      k8s-app: kube-dns
+  ingressController:
+    namespace: ""
+    podLabels: {}
+backend:
+  initResources:
+    requests: {cpu: 50m, memory: 64Mi}
+    limits: {cpu: 250m, memory: 256Mi}
+  resources:
+    requests: {cpu: 250m, memory: 512Mi}
+    limits: {cpu: "1", memory: 1Gi}
+frontend:
+  resources:
+    requests: {cpu: 50m, memory: 64Mi}
+    limits: {cpu: 250m, memory: 128Mi}

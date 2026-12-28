@@ -30,3 +30,7 @@ Open http://127.0.0.1:8088. Check both role previews, create a fictional task, r
 5. Defer BCS/attendance, reflection tracking and full reporting. No real data until authorization, auditing and privacy gates pass.
 
 This is a deployment foundation, not a verified cluster rollout. The base has no ingress and uses placeholder DB endpoints and CIDRs intentionally. It is designed for the current release branch, not the older main.
+
+## Helm alternative
+
+The [BB-NATOR Helm chart](../helm/bb-nator/README.md) offers equivalent isolated preview and an explicit authenticated dev-pilot configuration. Do not install Helm and apply Kustomize in the same namespace. Actual rollout and operator security gates remain open.

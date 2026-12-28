@@ -1,0 +1,7 @@
+# Render-only fixture; never deploy.
+image: {tag: release-0.2-20000101000000-0000000}
+database:
+  host: db.example.invalid
+  name: bbnator_test
+networkPolicy:
+  dbCidrs: ["192.0.2.10/32"]

@@ -1,0 +1,8 @@
+# Synthetic data only; no Ingress, no LDAP, operator port-forward only.
+mode: preview
+previewAcknowledged: true
+database:
+  name: bbnator_preview
+tenant:
+  id: collab-preview
+  name: Collab fictional preview

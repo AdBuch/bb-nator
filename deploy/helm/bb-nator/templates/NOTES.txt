@@ -1,0 +1,12 @@
+BB-NATOR {{ .Values.mode }} in namespace {{ .Release.Namespace }}
+{{- if eq .Values.mode "preview" }}
+Fictional data only. No Ingress. Authorized operator:
+  kubectl -n {{ .Release.Namespace }} port-forward svc/frontend 8088:8080 --address 127.0.0.1
+Open http://127.0.0.1:8088.
+{{- else if eq .Values.mode "pilot" }}
+Dev directory accounts and fictional learning data only.
+  https://{{ .Values.ingress.host }}
+Complete the DB, HTTPS enforcement, proxy, ingress throttling and access smoke gates before user access.
+{{- else }}
+Locked mode; no demo or pilot enabled, no Ingress.
+{{- end }}
